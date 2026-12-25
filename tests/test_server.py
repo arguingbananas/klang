@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "server"))
 
 import rules  # noqa: E402
 from game import COUNTDOWN_MS, Game, load_clips  # noqa: E402
-from klang_server import Handler, Server, host_allowed  # noqa: E402
+from klang_server import Handler, Server, host_allowed, now_ms  # noqa: E402
 
 CLIPS = load_clips(ROOT / "data")
 CATEGORIES = rules.load_categories(ROOT / "data" / "categories.json")
@@ -131,6 +131,13 @@ class TestStalledPhone(ServerTest):
                           "Content-Type: application/json\r\nContent-Length: 50\r\n\r\n{".encode())
                 self.assertEqual(s.recv(100), b"")         # closed, not held open
         self.assertEqual(self.request("GET", "/state")[0], 200)
+
+
+class TestClock(unittest.TestCase):
+    def test_setting_the_computers_time_changes_nothing(self):
+        before = now_ms()
+        with mock.patch("time.time", return_value=0.0):
+            self.assertTrue(0 <= now_ms() - before < 1000)
 
 
 class TestStaticFiles(ServerTest):

@@ -39,7 +39,7 @@ A round ends when someone is right, when everyone still in has guessed wrong, or
 - 10 rounds, or one per category if fewer categories have a sound.
 - Categories and sounds are dealt like shuffled decks that carry over between games while the server runs: nothing comes
   up twice until everything else has come up.
-- 2 to 8 players. The first to join leads: they start the game and choose **Play again**.
+- 2 to 8 players, for **Play again** too. The first to join leads: they start the game and choose **Play again**.
 - Someone who opens the page during a game plays from the next one.
 - A phone that reloads or loses Wi-Fi gets its place and score back. After 30 seconds without contact a player counts as
   away: they no longer hold up a round, the lead passes on, and a newcomer may take their place if the game is full.
@@ -66,7 +66,8 @@ A round ends when someone is right, when everyone still in has guessed wrong, or
 5. **Shared terms:** a term listed in `shared` in `data/categories.json` fits several sounds and counts for any of them:
    "click" is right for a pen, a mouse, a light switch or a camera.
 6. **Each term narrows the guess.** "Clicking a mouse" can only be the mouse. "Dog or cat" fits nothing, so listing
-   answers is wrong.
+   answers is wrong. A term found only by correcting a typo never rules out one spelled right: a "copper coin" is a coin,
+   not a popper.
 
 Unit tests check the word list: a term may belong to two categories only if it is in `shared`, every term on its own
 means only its own categories, and no label is shared.
@@ -91,7 +92,7 @@ POST bodies are JSON (`Content-Type: application/json` is required), at most 1 K
 
 | Method and path | Body | Does |
 |---|---|---|
-| `GET /`, `/play.js`, `/play.css`, `/js/player.js` | | The phone page |
+| `GET /`, `/play.js`, `/clock.js`, `/play.css`, `/js/player.js` | | The phone page |
 | `GET /state?token=…` | | The game as this player should see it |
 | `GET /round/<id>/audio?token=…` | | The round's sound (AAC in MP4), from the countdown on, for players only |
 | `POST /join` | `{name, token?}` | Join, or rejoin with a stored token; returns `{token, playerId}` |
@@ -113,7 +114,8 @@ page, its scripts and the API. It doesn't log requests, names or guesses, and ke
 - Browsers allow sound only after a tap, so the Join button turns it on. After a reload the page asks for a tap again.
 - On iPhones the page asks for the "playback" audio session, so the silent switch shouldn't mute the game (iOS 17 or
   newer).
-- Each phone works out the server's clock from its last check-in and starts every repeat by it.
+- Each phone works out the server's clock from its quickest recent check-ins and starts every repeat by it. If it falls
+  more than 0.15 seconds out of step, for example after a phone call, it starts the sound again in the right place.
 - Sounds are AAC in `.m4a` files, which iPhones and Android phones both play. Ogg needs iOS 18.4.
   A few open-source Chromium builds have no AAC; there the page says it can't play the sound.
 

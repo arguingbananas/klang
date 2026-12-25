@@ -7,6 +7,7 @@
 export const LOOP_GAP = 0.8;        // seconds of silence between repeats
 export const MIN_PERIOD = 2;        // a very short sound repeats no faster than this
 const OPEN_HZ = 20000;
+const LEAD = 0.02;                  // seconds between scheduling a sound and hearing it
 
 /** Every setting and its plain value (docs/game-spec.md, section 7). */
 export const PLAIN = Object.freeze({
@@ -92,7 +93,7 @@ export class SoundPlayer {
   constructor() {
     this.ctx = null;
     this.analyser = null;
-    this.playing = null;     // { nodes, out }
+    this.playing = null;     // { nodes, out, start }
   }
 
   /** Call from a tap: browsers keep sound off until one. */
@@ -113,6 +114,11 @@ export class SoundPlayer {
     return this.ctx?.state === "running";
   }
 
+  /** Seconds since the start of the first repeat, by the audio clock. */
+  get elapsed() {
+    return this.playing ? this.ctx.currentTime + LEAD - this.playing.start : 0;
+  }
+
   /** @param {ArrayBuffer} data @returns {Promise<AudioBuffer>} */
   decode(data) {
     return this.ctx.decodeAudioData(data);
@@ -126,7 +132,7 @@ export class SoundPlayer {
     this.stop();
     const { ctx } = this;
     const s = clean(settings);
-    const now = ctx.currentTime + 0.02;
+    const now = ctx.currentTime + LEAD;
     const start = now - elapsed;                    // start of the first repeat
     const shown = start + s.secs;                   // everything is given back
     const nodes = [];
@@ -180,7 +186,7 @@ export class SoundPlayer {
       node.start(now + r.at, r.offset, r.length);
       nodes.push(node);
     }
-    this.playing = { nodes, out };
+    this.playing = { nodes, out, start };
   }
 
   stop() {

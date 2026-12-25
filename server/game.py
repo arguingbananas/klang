@@ -159,10 +159,12 @@ class Game:
         categories: list[str] = []
         while len(categories) < self.total_rounds:
             if not self.category_deck:
-                fresh = [c for c in sorted(self.by_category) if c not in categories]
-                self.rng.shuffle(fresh)
-                self.category_deck = fresh
-            categories.append(self.category_deck.pop())
+                self.category_deck = sorted(self.by_category)
+                self.rng.shuffle(self.category_deck)
+            # A new deck may start part-way through a game: what this game has
+            # already had stays in the deck for the next one.
+            card = max(i for i, c in enumerate(self.category_deck) if c not in categories)
+            categories.append(self.category_deck.pop(card))
         self.plan = [self._next_clip(c) for c in categories]
 
     def _next_clip(self, category: str) -> Clip:
@@ -243,12 +245,15 @@ class Game:
             raise GameError(403, "not_leader")
         return p
 
+    def _require_enough_players(self, now: int) -> None:
+        if sum(1 for p in self.players if not p.away(now)) < MIN_PLAYERS:
+            raise GameError(409, "too_few_players")
+
     def start(self, now: int, token: object) -> None:
         self._require_leader(now, token)
         if self.status != "lobby":
             raise GameError(409, "not_in_lobby")
-        if sum(1 for p in self.players if not p.away(now)) < MIN_PLAYERS:
-            raise GameError(409, "too_few_players")
+        self._require_enough_players(now)
         self._plan_game()
         self._start_round(1, now)
 
@@ -256,6 +261,7 @@ class Game:
         self._require_leader(now, token)
         if self.status != "final":
             raise GameError(409, "not_final")
+        self._require_enough_players(now)
         for p in self.players:
             p.score, p.waiting = 0, False
         self._plan_game()

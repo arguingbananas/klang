@@ -3,6 +3,7 @@ import json
 import random
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -214,6 +215,19 @@ class TestDealing(GameTest):
             dealt = [c.category for game in games for c in game][:len(all_categories)]
             self.assertEqual(set(dealt), all_categories)
 
+    def test_every_category_equally_often(self):
+        """Also when a deck runs out part-way through a game (more than 10
+        categories, not a multiple of 10)."""
+        for n in (11, 15, 23, 30):
+            clips = [replace(CLIPS[0], id=f"{c}_01", category=c) for c in sorted(CATEGORIES)[:n]]
+            self.g = Game(clips, CATEGORIES, rng=random.Random(n))
+            count = dict.fromkeys(sorted(CATEGORIES)[:n], 0)
+            for game in self.games(50):
+                self.assertEqual(len({c.category for c in game}), 10)
+                for clip in game:
+                    count[clip.category] += 1
+                self.assertLessEqual(max(count.values()) - min(count.values()), 1, n)
+
     def test_every_clip_of_a_category_before_any_repeats(self):
         dealt: dict[str, list[str]] = {}
         for game in self.games(40):
@@ -239,9 +253,22 @@ class TestWholeGame(GameTest):
         self.assertEqual(self.g.status, "final")
         self.assertEqual(len(set(seen)), 10)
         self.assertEqual(self.g.by_token[a].score, 270)
+        for token in (a, b):                      # both phones are still here
+            self.g.touch(self.now, token)
         self.assertRefused("not_leader", self.g.again, self.now, b)
         self.g.again(self.now, a)
         self.assertEqual((self.g.status, self.g.by_token[a].score), ("countdown", 0))
+
+    def test_play_again_needs_two_players(self):
+        a, b = self.started(2)
+        self.g.status = "final"
+        self.now += AWAY_MS + 1
+        self.g.touch(self.now, a)                 # Ben is away
+        self.assertRefused("too_few_players", self.g.again, self.now, a)
+        self.assertEqual(self.g.status, "final")
+        self.g.touch(self.now, b)
+        self.g.again(self.now, a)
+        self.assertEqual(self.g.status, "countdown")
 
     def test_catches_up_when_nobody_asks(self):
         self.started(2)

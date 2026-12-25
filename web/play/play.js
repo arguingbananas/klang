@@ -5,8 +5,12 @@
 // joins, starts and guesses.
 
 import { SoundPlayer, drawWave } from "/js/player.js";
+import { ServerClock } from "./clock.js";
 
 const POLL_MS = 250;
+const POLL_TIMEOUT_MS = 3000;      // then the poll is given up and tried again
+const SEND_TIMEOUT_MS = 5000;      // the same for joins, guesses and sounds
+const SILENT_MS = 2500;            // no answer for this long: "Reconnecting…"
 const TOKEN_KEY = "klang-token";
 const INPUT_KEY = "klang-input";   // "type" or "wheel": how this phone guesses
 
@@ -49,6 +53,7 @@ function saveInputMode(mode) {
 let token = loadToken();
 let state = null;            // last /state response
 let polledAt = 0;            // performance.now() when it arrived
+const clock = new ServerClock();
 const player = new SoundPlayer();
 let sound = null;            // { round, buffer } once this round's sound is here
 let loadingRound = null;     // round id being fetched
@@ -56,22 +61,31 @@ let unplayable = null;       // round id whose sound this browser can't decode
 let playingRound = null;     // round id being played
 let lastRoundId = null;
 let guessSent = false;
+let guessLost = false;       // sent, but no answer came: it may have arrived
 let failures = 0;
 
-/** Server time now, from the last poll plus local time elapsed since. */
+/** Server time now. */
 function serverNow() {
-  return state ? state.serverNow + (performance.now() - polledAt) : 0;
+  return clock.at(performance.now());
 }
 
+/** Ask the server. Never throws: status 0 means no answer came. */
 async function api(path, body) {
-  const res = await fetch(path, body === undefined ? { cache: "no-store" } : {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
+  let res;
+  try {
+    res = await fetch(path, body === undefined ? { cache: "no-store", signal: AbortSignal.timeout(POLL_TIMEOUT_MS) } : {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+  } catch {
+    return { ok: false, status: 0, data: null };
+  }
   let data = null;
   try { data = await res.json(); } catch { /* not JSON */ }
+  if (res.ok && !data) return { ok: false, status: 0, data: null };   // cut off part-way
   return { ok: res.ok, status: res.status, data };
 }
 
@@ -92,6 +106,10 @@ async function join(name) {
     saveToken(token);
     el.joinError.textContent = "";
     return true;
+  }
+  if (res.status === 0) {   // keep the token: the server may well know it
+    el.joinError.textContent = "Couldn't reach the game. Try again.";
+    return false;
   }
   if (token) {            // stored token unknown here (server restarted): start over
     token = null;
@@ -140,7 +158,12 @@ el.guessForm.addEventListener("submit", async (e) => {
   setWheelEnabled(false);
   el.guessForm.querySelector("button").disabled = true;
   const res = await api("/guess", { token, roundId: round.id, guess: text });
-  if (res.ok && res.data.correct) {
+  if (state?.round?.id !== round.id) return;       // the next round has begun
+  if (res.status === 0) {
+    guessSent = false;                              // the next poll says if it arrived
+    guessLost = true;
+    showGuessStatus("Couldn't send that. Try again.", "bad");
+  } else if (res.ok && res.data.correct) {
     showGuessStatus("Correct!", "good");
   } else if (res.ok) {
     showGuessStatus(`“${text}” isn't it. You're out for this sound.`, "bad");
@@ -282,17 +305,25 @@ function showGuessStatus(text, kind) {
 // --- polling
 
 let pollTimer = null;
+let pollCount = 0;           // only the newest poll counts
 async function poll(now = false) {
   clearTimeout(pollTimer);
+  const thisPoll = ++pollCount;
   if (now !== true && document.hidden) {    // don't poll from a hidden tab
     pollTimer = setTimeout(poll, 1000);
     return;
   }
+  const asked = token;
+  const sent = performance.now();
+  const res = await api(`/state?token=${encodeURIComponent(token || "")}`);
+  const received = performance.now();
+  if (thisPoll !== pollCount) return;       // a newer poll took over
+  if (asked !== token) return poll(true);   // joined meanwhile: this answer is for nobody
   try {
-    const res = await api(`/state?token=${encodeURIComponent(token || "")}`);
     if (!res.ok) throw new Error(String(res.status));
     state = res.data;
-    polledAt = performance.now();
+    clock.add(sent, received, state.serverNow);
+    polledAt = received;
     failures = 0;
     el.connection.hidden = true;
     if (token && !state.you) {        // our token isn't known (server restarted)
@@ -303,7 +334,7 @@ async function poll(now = false) {
     updateSound();
   } catch {
     failures += 1;
-    el.connection.hidden = failures < 3;
+    el.connection.hidden = failures < 3 && performance.now() - polledAt < SILENT_MS;
   }
   pollTimer = setTimeout(poll, POLL_MS);
 }
@@ -328,10 +359,18 @@ function updateSound() {
   }
   if (!inRound || !player.ctx) return;
   if (sound?.round !== r.id) { loadSound(r.id); return; }
-  if (playingRound === r.id || !player.ready) return;
+  if (!player.ready) return;
+  const elapsed = (serverNow() - r.t0) / 1000;
+  if (playingRound === r.id) {
+    // Out of step with the others? A phone call stops this phone's audio
+    // clock, and later polls time the server better. Before the sound starts
+    // a correction can't be heard, so even a small one is made.
+    const off = Math.abs(player.elapsed - elapsed);
+    if (off < (elapsed < -0.3 ? 0.03 : 0.15)) return;
+  }
   playingRound = r.id;
   player.play(sound.buffer, {
-    elapsed: (serverNow() - r.t0) / 1000,
+    elapsed,
     total: (r.deadline - r.t0) / 1000 + 5,       // on through the answer
   });
 }
@@ -340,7 +379,8 @@ async function loadSound(round) {
   if (loadingRound === round || unplayable === round) return;
   loadingRound = round;
   try {
-    const res = await fetch(`/round/${round}/audio?token=${encodeURIComponent(token)}`, { cache: "no-store" });
+    const res = await fetch(`/round/${round}/audio?token=${encodeURIComponent(token)}`,
+      { cache: "no-store", signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.arrayBuffer();
     try {
@@ -394,9 +434,10 @@ function render() {
       !playing.length || best === 0 ? "Final scores" :
       winners.length === 1 ? `${winners[0]} wins!` : `Tie: ${winners.join(" and ")}`;
     el.againBtn.hidden = !me.leader;
-    el.againBtn.disabled = false;
+    const present = s.players.filter((p) => !p.away).length;
+    el.againBtn.disabled = present < s.minPlayers;
     const leader = s.players.find((p) => p.leader);
-    el.finalNote.textContent = me.leader ? "" : `Waiting for ${leader ? leader.name : "the leader"} to start another game…`;
+    el.finalNote.textContent = me.leader ? (present < s.minPlayers ? "Waiting for at least one more player…" : "") : `Waiting for ${leader ? leader.name : "the leader"} to start another game…`;
     return;
   }
 
@@ -407,10 +448,15 @@ function render() {
   if (r.id !== lastRoundId) {           // new round: reset the guess box
     lastRoundId = r.id;
     guessSent = false;
+    guessLost = false;
     el.guess.value = "";
     showGuessStatus("");
     wheelIndex = Math.floor(Math.random() * Math.max(1, choices().length));   // no hint in where it starts
     settleWheel();
+  }
+  if (guessLost && (me.guessed || s.status === "answer")) {
+    guessLost = false;
+    showGuessStatus(me.guessed && s.status === "playing" ? "Your guess did arrive, but it isn't it. You're out for this sound." : "", "bad");
   }
   const canGuess = s.status === "playing" && !me.guessed && !me.waiting && !guessSent;
   el.guess.disabled = !canGuess;
