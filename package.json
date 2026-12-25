@@ -9,7 +9,7 @@
   "scripts": {
     "check": "for f in web/js/*.js web/play/*.js tests/*.mjs tools/*.mjs; do node --check \"$f\" || exit 1; done && echo syntax ok",
     "lint": "eslint . && python3 -m ruff check . && actionlint && bash tools/shellcheck.sh && echo lint ok",
-    "test": "python3 -m unittest discover -s tests && node --test tests/player.test.mjs",
+    "test": "python3 -m unittest discover -s tests && node --test tests/player.test.mjs tests/clock.test.mjs",
     "game": "python3 server/klang_server.py",
     "serve": "python3 -m http.server 8000 --bind 127.0.0.1",
     "sounds": "python3 pipeline/build.py",

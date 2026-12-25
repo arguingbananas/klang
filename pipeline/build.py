@@ -47,6 +47,8 @@ REFUSED = {
     "sampling+": "Sampling+ restricts commercial use",
 }
 SOURCES = {"kaino", "freesound", "lotsofsounds", "itch", "self"}
+# CC BY itself, any version or country; not BY-NC, BY-ND or BY-SA.
+CC_BY_URL = re.compile(r"https://creativecommons\.org/licenses/by/\d\.\d/([a-z]{2}/)?")
 KNOWN_KEYS = {"id", "category", "source", "source_id", "url", "license", "license_url", "attribution",
               "sha256", "trim_start_sec", "trim_end_sec", "notes"}
 REQUIRED = ("id", "category", "source", "source_id", "license", "sha256", "notes")
@@ -111,8 +113,10 @@ def check_manifest(manifest: dict, categories: set[str]) -> list[str]:
         if lic == "cc-by":
             if not str(s.get("attribution", "")).strip():
                 bad("cc-by needs an attribution")
-            if not https(s.get("license_url")):
-                bad("cc-by needs a license_url (which version it is)")
+            if not CC_BY_URL.fullmatch(str(s.get("license_url", ""))):
+                bad("cc-by needs a license_url like https://creativecommons.org/licenses/by/4.0/")
+        if lic == "self" and s.get("source") != "self":
+            bad('license "self" is only for our own recordings (source = "self")')
         if lic != "self" and not https(s.get("url")):
             bad("url must be the sound's https:// page")
         start, end = s.get("trim_start_sec", 0.0), s.get("trim_end_sec")

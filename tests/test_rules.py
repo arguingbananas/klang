@@ -117,6 +117,26 @@ class TestGuessChecker(unittest.TestCase):
         self.assertFalse(self.check.is_correct("dog or cat", "dog_bark"))
         self.assertFalse(self.check.is_correct("click, dog", "mouse_click"))
 
+    def test_extra_words_dont_spoil_a_right_guess(self):
+        for guess, category in [
+                ("keyboard clicking", "keyboard_typing"), ("clicking on a keyboard", "keyboard_typing"),
+                ("keybord clicking", "keyboard_typing"), ("computer keys", "keyboard_typing"),
+                ("typing on keys", "keyboard_typing"), ("keys", "keys_jingle"),
+                ("cork popping", "bottle_pop"), ("champagne cork popping", "bottle_pop"),
+                ("toaster popping", "toaster_pop"), ("popper", "snap_button"),
+                ("camera flash", "camera_shutter"), ("flash", "camera_shutter"), ("flush", "toilet_flush"),
+                ("whisking eggs in a bowl", "whisk_bowl"), ("cereal bowl", "cereal_pour"),
+                ("bowling", "bowling_strike"), ("bowling ball", "bowling_strike")]:
+            self.assertMatches(guess, category)
+        self.assertMatches("bowl", )
+        self.assertMatches("pop", )
+
+    def test_a_typo_never_rules_out_an_exact_word(self):
+        self.assertMatches("copper coin", *self.check.matches("coin"))
+        self.assertMatches("dog or kiten", "dog_bark")     # naming two still gains nothing:
+        self.assertMatches("kiten", "cat_purr")            # the cat wouldn't have counted
+        self.assertMatches("clicking a mousse", "mouse_click")   # but a typo may narrow
+
     def test_nothing_named(self):
         for guess in ("", "?!", "the", "water", "seesaw"):
             self.assertMatches(guess, )

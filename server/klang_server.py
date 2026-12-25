@@ -46,7 +46,9 @@ SHARED_SCRIPTS = ("player.js",)
 
 
 def now_ms() -> int:
-    return int(time.time() * 1000)
+    """A clock that only goes forward: setting the computer's time, by hand or
+    over the network, mustn't end a round or change the points."""
+    return int(time.monotonic() * 1000)
 
 
 def static_files(root: Path) -> dict[str, Path]:

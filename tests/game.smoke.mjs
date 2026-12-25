@@ -55,7 +55,31 @@ async function until(cond, what, ms = 30_000) {
   }
 }
 
-async function phone(name) {
+/** Runs in each phone: lets a test drop, stall or delay its requests, and
+ * keeps the page's AudioContext and scheduled sounds where a test can see them. */
+function trouble() {
+  const real = window.fetch;
+  window.net = { drop: null, stall: null, delay: null };
+  window.fetch = async (url, options) => {
+    const { drop, stall, delay } = window.net;
+    if (drop && url.startsWith(drop)) throw new TypeError("dropped by the test");
+    if (stall && url.startsWith(stall)) {
+      await new Promise((_, fail) => options.signal.addEventListener("abort", () => fail(options.signal.reason)));
+    }
+    const res = await real(url, options);
+    if (delay && url.startsWith(delay)) await new Promise((r) => setTimeout(r, 1000));
+    return res;
+  };
+  const Real = window.AudioContext;
+  window.AudioContext = class extends Real { constructor(...a) { super(...a); window.audio = this; } };
+  window.starts = 0;
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...a) { window.starts++; return start.apply(this, a); };
+}
+const net = (page, change) => page.evaluate((c) => { Object.assign(window.net, c); }, change);
+
+/** `before`: something to do between typing the name and tapping Join. */
+async function phone(name, before) {
   const context = await browser.createBrowserContext();   // own storage, like a separate phone
   const page = await context.newPage();
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
@@ -68,9 +92,11 @@ async function phone(name) {
     stats.sounds++;
     if (!r.ok()) errors.push(`${name}: ${r.status()} ${r.url()}`);
   });
+  await page.evaluateOnNewDocument(trouble);
   await page.goto(base);
   await page.waitForSelector("#join-name", { visible: true });
   await page.type("#join-name", name);
+  if (before) await before(page);
   await page.click("#join-form button");
   await page.waitForSelector("#scores li.me", { visible: true });
   return page;
@@ -120,8 +146,20 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 let ana, ben, cy;
 try {
   await check("two phones join; the first leads and starts", async () => {
-    ana = await phone("Ana");
-    ben = await phone("Ben");
+    ana = await phone("Ana", async (page) => {            // her first try is lost
+      await net(page, { drop: "/join" });
+      await page.click("#join-form button");
+      await page.waitForFunction(() => /Couldn't reach/.test(document.querySelector("#join-error").textContent));
+      await net(page, { drop: null });
+      await page.waitForSelector("#join-form button:not([disabled])");
+    });
+    ben = await phone("Ben", async (page) => {            // a poll from before he joins is answered after
+      await net(page, { delay: "/state" });
+      await wait(400);
+      await page.evaluate(() => { document.querySelector("#join-form").addEventListener("submit", () => { window.net.delay = null; }); });
+    });
+    await wait(1200);
+    assert.equal(await visible(ben, "#join-name"), false, "Ben was thrown back to the join screen");
     await ana.waitForSelector("#start-btn:not([disabled])", { visible: true });
     assert.equal(await visible(ben, "#start-btn"), false, "Ben shouldn't see Start");
     assert.match(await text(ben, "#lobby-note"), /Waiting for Ana/);
@@ -162,7 +200,13 @@ try {
 
   await check("round 2: everyone guessing wrong ends the round", async () => {
     await ana.click("#input-mode");                   // back to typing
+    await ana.waitForSelector("#guess:not([disabled])");
+    await net(ana, { drop: "/guess" });
     await guess(ana, "zzz");
+    await ana.waitForFunction(() => /Couldn't send/.test(document.querySelector("#guess-status").textContent));
+    await net(ana, { drop: null });
+    await ana.waitForSelector("#guess:not([disabled])");
+    await ana.click("#guess-form button");            // still typed in: send it again
     await guess(ben, "qqq");
     const t = await until((x) => x.status === "answer" && x.round === 2, "round 2's answer");
     assert.equal(t.round, 2);
@@ -183,6 +227,19 @@ try {
     assert.ok(before.find(([n]) => n === "Ana")[1] > 0, "Ana's round-1 points missing");
   });
 
+  await check("round 3: after a phone call the sound is back in step", async () => {
+    const before = await ana.evaluate(async () => {
+      await window.audio.suspend();
+      return window.starts;
+    });
+    await wait(700);
+    await ana.evaluate(() => window.audio.resume());
+    await ana.waitForFunction((n) => window.starts > n, { timeout: 2000 }, before);
+    const settled = await ana.evaluate(() => window.starts);
+    await wait(700);
+    assert.equal(await ana.evaluate(() => window.starts), settled, "the sound keeps starting again");
+  });
+
   await check("round 3: nobody guesses, time runs out", async () => {
     await until((t) => t.status === "answer" && t.round === 3, "round 3's answer");
     await ana.waitForFunction(() => /Nobody got it/.test(document.querySelector("#answer-result").textContent));
@@ -194,6 +251,10 @@ try {
     assert.match(await text(ana, "#final-title"), /Ana wins!/);
     assert.equal(await visible(ben, "#again-btn"), false, "Ben shouldn't see Play again");
     await shot(ana, "4-final");
+    await net(cy, { stall: "/state" });
+    await cy.waitForSelector("#connection", { visible: true, timeout: 6000 });
+    await net(cy, { stall: null });
+    await cy.waitForSelector("#connection", { hidden: true, timeout: 6000 });
     await ana.click("#again-btn");
     await until((t) => t.status === "countdown", "a new game");
     await cy.waitForFunction(() => !/next game/.test(document.querySelector("#scores li.me").textContent));

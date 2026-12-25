@@ -32,7 +32,7 @@
     "paper_tear": {"label": "tearing paper", "domain": "desk", "tier": "easy", "synonyms": ["tear", "tearing", "ripping paper", "rip", "paper rip", "tore paper", "torn paper"]},
     "paper_crumple": {"label": "crumpling paper", "domain": "desk", "tier": "medium", "synonyms": ["crumple", "scrunching paper", "balling up paper", "wadding paper", "crinkling paper", "crinkle", "paper ball"]},
     "page_turn": {"label": "turning a page", "domain": "desk", "tier": "medium", "synonyms": ["page", "page flip", "flipping pages", "book", "reading a book", "leafing through a book", "turning paper"]},
-    "keyboard_typing": {"label": "typing", "domain": "desk", "tier": "easy", "synonyms": ["keyboard", "computer keyboard", "mechanical keyboard", "type", "keys clicking", "typewriter"]},
+    "keyboard_typing": {"label": "typing", "domain": "desk", "tier": "easy", "synonyms": ["keyboard", "computer keyboard", "mechanical keyboard", "type", "keys clicking", "typewriter", "keyboard clicking", "clicking keyboard", "clicking on keyboard", "keyboard keys", "computer keys", "typing keys", "typing on keys", "clicking keys"]},
     "mouse_click": {"label": "mouse click", "domain": "desk", "tier": "medium", "synonyms": ["mouse", "computer mouse", "double click", "click"]},
     "pencil_scribble": {"label": "scribbling pencil", "domain": "desk", "tier": "hard", "synonyms": ["pencil", "writing", "scribble", "drawing", "sketch", "sketching", "handwriting"]},
     "marker_squeak": {"label": "squeaky marker", "domain": "desk", "tier": "medium", "synonyms": ["marker", "marker pen", "sharpie", "felt tip", "whiteboard", "dry erase", "writing on whiteboard"]},
@@ -87,7 +87,7 @@
     "basketball_bounce": {"label": "bouncing basketball", "domain": "out", "tier": "easy", "synonyms": ["basketball", "dribbling", "dribble", "bouncing ball", "basket ball", "ball bouncing"]},
     "ping_pong": {"label": "ping pong", "domain": "out", "tier": "medium", "synonyms": ["table tennis", "ping pong ball", "pingpong", "ping pong table"]},
     "tennis_hit": {"label": "tennis", "domain": "out", "tier": "medium", "synonyms": ["tennis ball", "tennis racket", "racket", "racquet", "playing tennis"]},
-    "bowling_strike": {"label": "bowling", "domain": "out", "tier": "medium", "synonyms": ["bowl", "bowling alley", "bowling pins", "bowling ball", "pins falling", "strike", "ten pin"]},
-    "camera_shutter": {"label": "camera", "domain": "out", "tier": "medium", "synonyms": ["camera shutter", "shutter", "taking a photo", "taking a picture", "photo", "photograph", "click", "camera click"]}
+    "bowling_strike": {"label": "bowling", "domain": "out", "tier": "medium", "synonyms": ["bowling alley", "bowling pins", "bowling ball", "pins falling", "strike", "ten pin"]},
+    "camera_shutter": {"label": "camera", "domain": "out", "tier": "medium", "synonyms": ["camera shutter", "shutter", "taking a photo", "taking a picture", "photo", "photograph", "click", "camera click", "camera flash", "flash"]}
   }
 }

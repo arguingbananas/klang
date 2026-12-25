@@ -50,6 +50,17 @@ class TestManifestRules(unittest.TestCase):
         self.assertEqual(self.problems(**by, attribution="Beep by A",
                                        license_url="https://creativecommons.org/licenses/by/4.0/"), "")
 
+    def test_cc_by_must_link_to_cc_by_itself(self):
+        by = {"license": "cc-by", "source": "freesound", "url": "https://freesound.org/s/1/", "attribution": "Beep by A"}
+        for path in ("by-nc/4.0/", "by-nd/4.0/", "by-sa/4.0/", "by/4.0/../../by-nc/4.0/", "by/", ""):
+            self.assertIn("needs a license_url", self.problems(
+                **by, license_url="https://creativecommons.org/licenses/" + path), path)
+        self.assertIn("needs a license_url", self.problems(**by, license_url="https://example.org/licenses/by/4.0/"))
+        self.assertEqual(self.problems(**by, license_url="https://creativecommons.org/licenses/by/3.0/us/"), "")
+
+    def test_someone_elses_sound_is_not_our_recording(self):
+        self.assertIn("only for our own", self.problems(source="freesound"))
+
     def test_ids_cannot_leave_the_folder(self):
         for bad in ("../beep", "a/b", "Beep", "a b", ".beep"):
             self.assertIn("id must be", self.problems(id=bad), bad)

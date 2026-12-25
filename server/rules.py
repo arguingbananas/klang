@@ -57,7 +57,7 @@ FILLER_WORDS = frozenset({"a", "an", "the"})
 SUFFIXES = ("ing", "ed", "er", "es", "s")
 # Words that only look like another word with an ending: a drawer isn't
 # someone who draws. They keep their own form.
-OWN_WORDS = frozenset({"cracker", "drawer", "lighter", "shutter", "toaster"})
+OWN_WORDS = frozenset({"bowling", "cracker", "drawer", "lighter", "popper", "shutter", "toaster"})
 
 _NOT_WORD = re.compile(r"[^a-z0-9 ]+")
 _SPACES = re.compile(r" +")
@@ -169,7 +169,9 @@ class GuessChecker:
     def matches(self, guess: str) -> set[str]:
         """The categories a guess could mean, after the spec's rules. Each
         term found narrows it: "click" may be a pen or a mouse, "mouse click"
-        only a mouse, and "dog or cat" is nothing, so it is wrong."""
+        only a mouse, and "dog or cat" is nothing, so it is wrong. A word that
+        is only a typo away from a term may narrow it too, but never rules out
+        what the rest of the guess says ("a copper coin" isn't a popper)."""
         words = [w for w in normalize(guess[:MAX_GUESS_CHARS]).split() if w not in FILLER_WORDS]
         readings = [self._readings(w) for w in words]
         found: list[_Match] = []
@@ -184,7 +186,11 @@ class GuessChecker:
         by_span: dict[tuple[int, int], set[str]] = {}
         for m in kept:
             by_span.setdefault((m.start, m.end), set()).add(m.category)
-        return set.intersection(*by_span.values()) if by_span else set()
+        if not by_span:
+            return set()
+        exact = [cats for (start, end), cats in by_span.items()
+                 if all(self.base(w) is not None for w in words[start:end])]
+        return set.intersection(*by_span.values()) or (set.intersection(*exact) if exact else set())
 
     def is_correct(self, guess: str, answer: str) -> bool:
         """Correct if the answer is what the guess names, or one of the
