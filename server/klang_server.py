@@ -41,6 +41,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".webmanifest": "application/manifest+json"}
 AUDIO_PATH = re.compile(r"^/round/([0-9a-f]{16})/audio$")
 AUDIO_TYPE = "audio/mp4"
+PIECE = 4096            # bytes of a sound sent at a time
 # Shared with the listening page, so it lives outside web/play/.
 SHARED_SCRIPTS = ("player.js",)
 
@@ -188,7 +189,10 @@ class Handler(BaseHTTPRequestHandler):
                     g.tick(now)
                     audio = g.audio(now, q.get("token"), m.group(1))
                 self._headers(200, AUDIO_TYPE, len(audio))
-                self.wfile.write(audio)
+                # In pieces, because `timeout` covers each write as a whole:
+                # a slow phone may take its time, a stalled one is let go.
+                for i in range(0, len(audio), PIECE):
+                    self.wfile.write(audio[i:i + PIECE])
                 return
         except GameError as e:
             self._error(e.status, e.code)
