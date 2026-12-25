@@ -75,9 +75,7 @@ try {
     assert.equal(await page.$eval("#link", (a) => a.textContent), `/web/#${sounds.at(-1).id}`);
     await loud();
     await page.click("#stop");
-    assert.equal(await page.$eval("#time", (e) => e.textContent), await page.evaluate(() => new Promise((r) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => r(document.querySelector("#time").textContent)));
-    })));
+    await page.waitForFunction(() => document.querySelector("#time").textContent === "", { timeout: 2000 });
   });
 
   await check("no page errors", async () => assert.deepEqual(errors, []));
