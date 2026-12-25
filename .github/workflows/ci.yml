@@ -33,7 +33,7 @@ jobs:
       - name: Install ffmpeg, shellcheck and Ruff
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg shellcheck
-          python3 -m pip install --quiet -r requirements-dev.txt
+          python3 -m pip install --quiet --require-hashes -r requirements-dev.txt
       - name: Install actionlint (pinned release, checksum verified)
         run: bash tools/install-actionlint.sh
       - name: Syntax-check JavaScript

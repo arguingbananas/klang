@@ -16,7 +16,7 @@ You need Python 3.11+, Node 22.13+, Chromium or Chrome, `ffmpeg` and `shellcheck
 ```sh
 sudo apt install ffmpeg shellcheck
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt     # Ruff, at the version CI uses
+pip install --require-hashes -r requirements-dev.txt   # Ruff, at the version CI uses
 npm ci --ignore-scripts                 # ESLint and puppeteer-core
 bash tools/install-actionlint.sh        # the pinned actionlint, checksum verified
 ```

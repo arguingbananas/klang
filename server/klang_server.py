@@ -98,6 +98,7 @@ class Server(ThreadingHTTPServer):
 class Handler(BaseHTTPRequestHandler):
     server: Server
     server_version = "klang"
+    timeout = 10            # seconds: a phone that stops mid-request is let go
     sys_version = ""
 
     # --- responses

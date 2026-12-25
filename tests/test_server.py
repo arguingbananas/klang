@@ -3,10 +3,12 @@
 import http.client
 import json
 import random
+import socket
 import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -14,7 +16,7 @@ sys.path.insert(0, str(ROOT / "server"))
 
 import rules  # noqa: E402
 from game import COUNTDOWN_MS, Game, load_clips  # noqa: E402
-from klang_server import Server, host_allowed  # noqa: E402
+from klang_server import Handler, Server, host_allowed  # noqa: E402
 
 CLIPS = load_clips(ROOT / "data")
 CATEGORIES = rules.load_categories(ROOT / "data" / "categories.json")
@@ -119,6 +121,16 @@ class TestPostChecks(ServerTest):
         self.assertEqual(self.post("/admin", {})[0], 404)
         self.assertEqual(self.request("PUT", "/join", {})[0], 405)
         self.assertEqual(self.request("DELETE", "/state")[0], 405)
+
+
+class TestStalledPhone(ServerTest):
+    def test_half_a_request_is_let_go(self):
+        with mock.patch.object(Handler, "timeout", 0.2):
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5) as s:
+                s.sendall(f"POST /join HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
+                          "Content-Type: application/json\r\nContent-Length: 50\r\n\r\n{".encode())
+                self.assertEqual(s.recv(100), b"")         # closed, not held open
+        self.assertEqual(self.request("GET", "/state")[0], 200)
 
 
 class TestStaticFiles(ServerTest):
