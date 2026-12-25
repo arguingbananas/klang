@@ -26,10 +26,11 @@ export function serve() {
   );
 }
 
-/** Path to a Chromium/Chrome binary: $CHROME_PATH or the first one on PATH. */
+/** Path to a Chrome or Chromium binary: $CHROME_PATH or the first one on PATH.
+ * Chrome first: some Chromium builds can't play AAC, which the sounds use. */
 export function chromePath() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  return execSync("command -v chromium || command -v chromium-browser || command -v google-chrome", {
+  return execSync("command -v google-chrome || command -v chromium || command -v chromium-browser", {
     shell: "/bin/sh",
   }).toString().trim();
 }

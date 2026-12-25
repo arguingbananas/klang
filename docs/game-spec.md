@@ -115,6 +115,7 @@ page, its scripts and the API. It doesn't log requests, names or guesses, and ke
   newer).
 - Each phone works out the server's clock from its last check-in and starts every repeat by it.
 - Sounds are AAC in `.m4a` files, which iPhones and Android phones both play. Ogg needs iOS 18.4.
+  A few open-source Chromium builds have no AAC; there the page says it can't play the sound.
 
 ### 6.4 The sound pipeline
 
