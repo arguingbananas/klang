@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klang: listening page</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Klang <small>listening page</small></h1>
+    <p class="muted">Listen to every sound, and try hard-mode settings on it. This page shows the answers; the game itself runs from the server.</p>
+    <div class="columns">
+      <nav aria-label="Sounds">
+        <p id="count" class="muted"></p>
+        <div id="sounds"></div>
+      </nav>
+      <section aria-labelledby="title">
+        <h2 id="title">Pick a sound</h2>
+        <p id="about" class="muted"></p>
+        <canvas id="wave" aria-hidden="true"></canvas>
+        <div class="row">
+          <button id="play" type="button" disabled>Play</button>
+          <button id="stop" type="button">Stop</button>
+          <output id="time"></output>
+        </div>
+        <h3>Hard mode</h3>
+        <p class="muted">Each setting hides part of the sound at first and gives it back over the time below.</p>
+        <form id="settings"></form>
+        <button id="plain" type="button">Back to plain</button>
+        <p>Link to these settings: <a id="link" href=""></a></p>
+      </section>
+    </div>
+    <p id="error" class="error" role="alert"></p>
+  </main>
+  <script type="module" src="js/audition.js"></script>
+</body>
+</html>

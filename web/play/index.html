@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0f">
+  <title>Klang</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c0f'/%3E%3Cg stroke='%23f2c14e' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M7 13v6M12 9v14M17 5v22M22 10v12M27 14v4'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="play.css">
+</head>
+<body>
+  <main id="app">
+    <header class="top">
+      <h1>Klang</h1>
+      <p id="round-label" class="muted"></p>
+    </header>
+
+    <!-- Join -->
+    <section id="screen-join" class="screen" hidden>
+      <p class="lead">Name the sound before anyone else. The earlier you get it, the more points.</p>
+      <form id="join-form" autocomplete="off">
+        <label for="join-name">Your name</label>
+        <input id="join-name" name="name" maxlength="16" required autocapitalize="words" enterkeyhint="go">
+        <button type="submit">Join with sound on</button>
+      </form>
+      <p id="join-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Lobby -->
+    <section id="screen-lobby" class="screen" hidden>
+      <h2>Players</h2>
+      <p id="lobby-note" class="muted"></p>
+      <button id="start-btn" type="button" hidden>Start</button>
+    </section>
+
+    <!-- Countdown, reveal and answer share the stage -->
+    <section id="screen-play" class="screen" hidden>
+      <div class="stage">
+        <canvas id="canvas" aria-hidden="true"></canvas>
+        <button id="sound-btn" type="button" class="sound-btn" hidden>Tap to turn the sound on</button>
+        <div id="countdown" class="countdown" hidden></div>
+        <div id="answer" class="answer" hidden>
+          <p id="answer-category" class="answer-category"></p>
+          <p id="answer-result"></p>
+        </div>
+      </div>
+      <p id="points-line" class="points-line" aria-live="off"></p>
+      <form id="guess-form" autocomplete="off">
+        <input id="guess" name="guess" maxlength="40" placeholder="What's that sound?"
+               autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess">
+        <div id="wheel" class="wheel" role="spinbutton" tabindex="0" aria-label="Your guess: swipe to choose" hidden>
+          <span class="wheel-arrow" aria-hidden="true">‹</span>
+          <span id="wheel-word" class="wheel-word"></span>
+          <span class="wheel-arrow" aria-hidden="true">›</span>
+        </div>
+        <button type="submit">Guess</button>
+      </form>
+      <button id="input-mode" type="button" class="link-btn"></button>
+      <p id="guess-status" class="guess-status" role="status"></p>
+      <ul id="answer-guesses" class="guesses" hidden></ul>
+      <p id="answer-credit" class="credit" hidden></p>
+    </section>
+
+    <!-- Final -->
+    <section id="screen-final" class="screen" hidden>
+      <h2 id="final-title">Final scores</h2>
+      <button id="again-btn" type="button" hidden>Play again</button>
+      <p id="final-note" class="muted"></p>
+    </section>
+
+    <!-- Scores, shown on every screen once joined -->
+    <ol id="scores" class="scores" hidden></ol>
+
+    <p id="connection" class="error" role="alert" hidden>Reconnecting…</p>
+    <p class="footer muted">Turn your volume up.</p>
+  </main>
+  <script type="module" src="play.js"></script>
+</body>
+</html>

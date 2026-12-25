@@ -1,0 +1,16 @@
+# Lint settings only; Klang isn't a Python package. The minimum Python version
+# is also checked at the start of server/klang_server.py and pipeline/build.py.
+[project]
+name = "klang"
+version = "0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# Real mistakes (F, E9, B) and security checks (S), no style rules.
+select = ["F", "E9", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]

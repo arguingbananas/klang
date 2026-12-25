@@ -1,0 +1,104 @@
+{
+ "sounds": [
+  {
+   "id": "zipper_01",
+   "category": "zipper",
+   "file": "zipper_01.m4a",
+   "duration": 1.17,
+   "description": "A jacket zipper pulled up",
+   "license": "cc0",
+   "credit": "Kaino.dev, move-zipper-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=move-zipper-01"
+  },
+  {
+   "id": "page_turn_01",
+   "category": "page_turn",
+   "file": "page_turn_01.m4a",
+   "duration": 1.6,
+   "description": "A book page being turned",
+   "license": "cc0",
+   "credit": "Kaino.dev, home-page-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=home-page-01"
+  },
+  {
+   "id": "keyboard_typing_01",
+   "category": "keyboard_typing",
+   "file": "keyboard_typing_01.m4a",
+   "duration": 2.46,
+   "description": "Fast typing on a mechanical keyboard",
+   "license": "cc0",
+   "credit": "Kaino.dev, home-keyboard-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=home-keyboard-01"
+  },
+  {
+   "id": "dice_roll_01",
+   "category": "dice_roll",
+   "file": "dice_roll_01.m4a",
+   "duration": 3.66,
+   "description": "Two dice rolling across a wooden table",
+   "license": "cc0",
+   "credit": "Kaino.dev, cas-dice-roll-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=cas-dice-roll-01"
+  },
+  {
+   "id": "scissors_snip_01",
+   "category": "scissors_snip",
+   "file": "scissors_snip_01.m4a",
+   "duration": 3.33,
+   "description": "Scissors cutting paper",
+   "license": "cc0",
+   "credit": "Kaino.dev, home-scissors-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=home-scissors-01"
+  },
+  {
+   "id": "door_knock_01",
+   "category": "door_knock",
+   "file": "door_knock_01.m4a",
+   "duration": 3.56,
+   "description": "Three firm knocks on a wooden door",
+   "license": "cc0",
+   "credit": "Kaino.dev, move-door-knock-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=move-door-knock-01"
+  },
+  {
+   "id": "doorbell_01",
+   "category": "doorbell",
+   "file": "doorbell_01.m4a",
+   "duration": 2.0,
+   "description": "A two-tone doorbell",
+   "license": "cc0",
+   "credit": "Kaino.dev, home-doorbell-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=home-doorbell-01"
+  },
+  {
+   "id": "toilet_flush_01",
+   "category": "toilet_flush",
+   "file": "toilet_flush_01.m4a",
+   "duration": 3.96,
+   "description": "A toilet flushing",
+   "license": "cc0",
+   "credit": "Kaino.dev, home-flush-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=home-flush-01"
+  },
+  {
+   "id": "hammer_nail_01",
+   "category": "hammer_nail",
+   "file": "hammer_nail_01.m4a",
+   "duration": 2.62,
+   "description": "A hammer driving a nail into wood",
+   "license": "cc0",
+   "credit": "Kaino.dev, crf-hammer-nail-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=crf-hammer-nail-01"
+  },
+  {
+   "id": "dog_bark_01",
+   "category": "dog_bark",
+   "file": "dog_bark_01.m4a",
+   "duration": 3.35,
+   "description": "A medium-sized dog barking twice",
+   "license": "cc0",
+   "credit": "Kaino.dev, nat-dog-bark-01 (CC0)",
+   "url": "https://kaino.dev/library/sfx?q=nat-dog-bark-01"
+  }
+ ]
+}

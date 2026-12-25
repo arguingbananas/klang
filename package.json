@@ -1,0 +1,25 @@
+{
+  "name": "klang",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "for f in web/js/*.js web/play/*.js tests/*.mjs tools/*.mjs; do node --check \"$f\" || exit 1; done && echo syntax ok",
+    "lint": "eslint . && python3 -m ruff check . && actionlint && bash tools/shellcheck.sh && echo lint ok",
+    "test": "python3 -m unittest discover -s tests && node --test tests/player.test.mjs",
+    "game": "python3 server/klang_server.py",
+    "serve": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "sounds": "python3 pipeline/build.py",
+    "smoke": "node tests/audition.smoke.mjs",
+    "smoke:game": "node tests/game.smoke.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "puppeteer-core": "^25.19.0"
+  }
+}

@@ -1,0 +1,215 @@
+// Smoke test for the game: three phones play a whole (short) game in
+// headless Chromium against the real server.
+//
+//   npm run smoke:game                   # assertions only
+//   npm run smoke:game -- path/to/shots  # also save screenshots there
+//
+// tests/game_launcher.py starts the server with fast timings and 3 rounds:
+//   round 1: Ben guesses wrong, Ana right with the guess wheel; Cy joins late and must wait
+//   round 2: everyone guesses wrong; Ben reloads his page
+//   round 3: nobody guesses (time runs out)
+// then the final scores and Play again, with Cy playing.
+
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import puppeteer from "puppeteer-core";
+import { chromePath } from "../tools/static-server.mjs";
+
+const HERE = fileURLToPath(new URL(".", import.meta.url));
+const SHOTS = process.argv[2] ? resolve(process.argv[2]) : null;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const server = spawn("python3", [join(HERE, "game_launcher.py")], { stdio: ["ignore", "pipe", "inherit"] });
+const port = await new Promise((ok, fail) => {
+  createInterface({ input: server.stdout }).once("line", ok);
+  server.once("exit", (code) => fail(new Error(`server exited (${code})`)));
+});
+const base = `http://127.0.0.1:${port}/`;
+const browser = await puppeteer.launch({ executablePath: chromePath(), args: ["--no-sandbox", "--mute-audio"] });
+
+const errors = [];
+const stats = { sounds: 0 };
+const results = [];
+async function check(name, fn) {
+  try {
+    await fn();
+    results.push(["ok", name]);
+  } catch (err) {
+    results.push(["FAIL", `${name}: ${err.message.split("\n")[0]}`]);
+  }
+}
+
+/** The server's view, from the test-only route. */
+const truth = () => fetch(base + "test/answer").then((r) => r.json());
+async function until(cond, what, ms = 30_000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const t = await truth();
+    if (cond(t)) return t;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what} (at ${t.status}, round ${t.round})`);
+    await wait(40);
+  }
+}
+
+async function phone(name) {
+  const context = await browser.createBrowserContext();   // own storage, like a separate phone
+  const page = await context.newPage();
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(`${name}: ${m.text()}`);
+  });
+  page.on("response", (r) => {
+    if (!r.url().includes("/audio")) return;
+    stats.sounds++;
+    if (!r.ok()) errors.push(`${name}: ${r.status()} ${r.url()}`);
+  });
+  await page.goto(base);
+  await page.waitForSelector("#join-name", { visible: true });
+  await page.type("#join-name", name);
+  await page.click("#join-form button");
+  await page.waitForSelector("#scores li.me", { visible: true });
+  return page;
+}
+
+const text = (page, sel) => page.$eval(sel, (e) => e.textContent);
+/** [[name, score], ...] as a phone shows them, without the "you"/"leader" tags. */
+const scoreboard = (page) => page.$$eval("#scores li", (lis) => lis.map((li) => [
+  li.querySelector(".name").firstChild.textContent, Number(li.querySelector(".score").textContent)]));
+const visible = (page, sel) => page.$eval(sel, (e) => !e.closest("[hidden]"));
+const shot = async (page, name) => SHOTS && page.screenshot({ path: join(SHOTS, `${name}.png`) });
+/** True once the phone's waveform isn't a flat line: real sound is playing. */
+const hears = (page) => page.waitForFunction(() => {
+  const c = document.querySelector("#canvas");
+  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  const row = Math.floor(c.height * 0.3) * c.width * 4;      // well above the middle
+  for (let i = 3; i < row; i += 4) if (d[i]) return true;
+  return false;
+}, { timeout: 5000, polling: "raf" }).then(() => true, () => false);
+async function guess(page, words) {
+  await page.waitForSelector("#guess:not([disabled])");
+  await page.type("#guess", words);
+  await page.click("#guess-form button");
+}
+
+/** Guess with the wheel: switch to it, drag it, then step to `answer` and send. */
+async function wheelGuess(page, answer) {
+  await page.click("#input-mode");
+  assert.equal(await visible(page, "#guess"), false, "the typing box is still shown");
+  assert.equal(await visible(page, "#wheel"), true, "no wheel");
+  const before = await text(page, "#wheel-word");
+  const box = await (await page.$("#wheel")).boundingBox();
+  const x = box.x + box.width * 0.8, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(x - i * 20, y);   // drag 120 px left
+  await page.mouse.up();
+  assert.notEqual(await text(page, "#wheel-word"), before, "dragging didn't move the wheel");
+  await page.focus("#wheel");
+  for (let i = 0; i < 100 && (await text(page, "#wheel-word")) !== answer; i++) await page.keyboard.press("ArrowRight");
+  assert.equal(await text(page, "#wheel-word"), answer);
+  await shot(page, "2b-wheel");
+  await page.click("#guess-form button");
+}
+
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+let ana, ben, cy;
+try {
+  await check("two phones join; the first leads and starts", async () => {
+    ana = await phone("Ana");
+    ben = await phone("Ben");
+    await ana.waitForSelector("#start-btn:not([disabled])", { visible: true });
+    assert.equal(await visible(ben, "#start-btn"), false, "Ben shouldn't see Start");
+    assert.match(await text(ben, "#lobby-note"), /Waiting for Ana/);
+    await shot(ana, "1-lobby");
+    await ana.click("#start-btn");
+    await until((t) => t.status === "countdown", "the countdown");
+  });
+
+  await check("round 1: the sound plays, a wrong guess puts Ben out, Ana scores", async () => {
+    await until((t) => t.status === "playing", "round 1");
+    assert.ok(await hears(ana), "Ana's phone is silent");
+    assert.ok(await hears(ben), "Ben's phone is silent");
+    assert.equal(await visible(ana, "#sound-btn"), false, "asks for a tap although the sound is on");
+    assert.match(await text(ana, "#points-line"), /\d+ pts/);
+    const { category } = await truth();
+    const wrong = category === "barking dog" ? "sneeze" : "barking dog";
+    await guess(ben, wrong);
+    await ben.waitForFunction(() => /isn't it/.test(document.querySelector("#guess-status").textContent));
+    assert.equal(await ben.$eval("#guess", (e) => e.disabled), true, "Ben can guess again");
+    await ana.waitForFunction(() => document.querySelector("#scores li:not(.me)")?.classList.contains("out"));
+    await shot(ben, "2-wrong-guess");
+    await wheelGuess(ana, category);
+    await until((t) => t.status === "answer", "the answer");
+    await ana.waitForFunction(() => !document.querySelector("#answer").hidden);
+    assert.equal((await text(ana, "#answer-category")).toLowerCase(), category);
+    assert.match(await text(ana, "#answer-result"), /Ana got it: \+\d+/);
+    await ben.waitForFunction((w) => document.querySelector("#answer-guesses").textContent.includes(`${w} ✗`), {}, wrong);
+    await shot(ana, "3-answer");
+  });
+
+  await check("a late joiner waits for the next game", async () => {
+    cy = await phone("Cy");
+    await cy.waitForFunction(() => /next game/.test(document.querySelector("#scores li.me").textContent));
+    await until((t) => t.status === "playing" && t.round === 2, "round 2");
+    await cy.waitForFunction(() => document.querySelector("#guess").disabled);
+    assert.match(await text(cy, "#guess-status"), /next game/);
+  });
+
+  await check("round 2: everyone guessing wrong ends the round", async () => {
+    await ana.click("#input-mode");                   // back to typing
+    await guess(ana, "zzz");
+    await guess(ben, "qqq");
+    const t = await until((x) => x.status === "answer" && x.round === 2, "round 2's answer");
+    assert.equal(t.round, 2);
+    await ben.waitForFunction(() => /Everyone guessed wrong/.test(document.querySelector("#answer-result").textContent));
+  });
+
+  await check("reloading a phone keeps the player and score", async () => {
+    const before = await scoreboard(ana);
+    await ben.reload();
+    await ben.waitForSelector("#scores li.me", { visible: true });
+    assert.match(await text(ben, "#scores li.me"), /Ben/);
+    assert.deepEqual(await scoreboard(ben), before, "scores differ after reload");
+    await ben.waitForSelector("#sound-btn", { visible: true });   // browsers want a tap again
+    await ben.click("#sound-btn");
+    await ben.waitForFunction(() => document.querySelector("#sound-btn").hidden);
+    await until((t) => t.status === "playing" && t.round === 3, "round 3");
+    assert.ok(await hears(ben), "Ben's phone is silent after the reload");
+    assert.ok(before.find(([n]) => n === "Ana")[1] > 0, "Ana's round-1 points missing");
+  });
+
+  await check("round 3: nobody guesses, time runs out", async () => {
+    await until((t) => t.status === "answer" && t.round === 3, "round 3's answer");
+    await ana.waitForFunction(() => /Nobody got it/.test(document.querySelector("#answer-result").textContent));
+  });
+
+  await check("final scores, then Play again with the late joiner", async () => {
+    await until((t) => t.status === "final", "the final scores");
+    await ana.waitForSelector("#again-btn:not([disabled])", { visible: true });
+    assert.match(await text(ana, "#final-title"), /Ana wins!/);
+    assert.equal(await visible(ben, "#again-btn"), false, "Ben shouldn't see Play again");
+    await shot(ana, "4-final");
+    await ana.click("#again-btn");
+    await until((t) => t.status === "countdown", "a new game");
+    await cy.waitForFunction(() => !/next game/.test(document.querySelector("#scores li.me").textContent));
+    assert.ok((await scoreboard(cy)).every(([, score]) => score === 0), "scores weren't reset");
+  });
+
+  await check("no page errors, and every phone fetched its sounds", async () => {
+    assert.deepEqual(errors, []);
+    assert.ok(stats.sounds >= 7, `only ${stats.sounds} sounds fetched`);
+  });
+} finally {
+  await browser.close();
+  server.kill();
+}
+
+for (const [status, msg] of results) console.log(`${status.padEnd(4)} ${msg}`);
+const failed = results.filter(([s]) => s === "FAIL").length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

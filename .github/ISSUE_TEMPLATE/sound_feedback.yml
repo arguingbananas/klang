@@ -1,0 +1,30 @@
+name: Sound feedback
+description: A sound is hard to recognize, broken, mislabeled, or especially good
+labels: [sounds]
+body:
+  - type: input
+    id: sound
+    attributes:
+      label: Sound id
+      description: Shown on the listening page, for example `dog_bark_01`.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What about it?
+      options:
+        - Hard to recognize
+        - A fair guess was refused
+        - Wrong category
+        - Too quiet, too loud or crackling
+        - Too long or needs trimming
+        - Great, keep it
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What did you think it was? What did you type?

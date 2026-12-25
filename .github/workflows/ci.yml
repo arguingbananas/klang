@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only token; no job here needs to write anything.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"] # the oldest supported version, and the newest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install ffmpeg, shellcheck and Ruff
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg shellcheck
+          python3 -m pip install --quiet -r requirements-dev.txt
+      - name: Install actionlint (pinned release, checksum verified)
+        run: bash tools/install-actionlint.sh
+      - name: Syntax-check JavaScript
+        run: npm run check
+      - name: Lint (ESLint, Ruff, actionlint, shellcheck)
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Licenses, sounds, index and credits agree
+        run: python3 pipeline/build.py --check
+      - name: Listening page (headless Chrome)
+        run: npm run smoke
+      - name: Three phones play a game (headless Chrome)
+        run: npm run smoke:game

@@ -1,0 +1,45 @@
+# Secrets and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_*
+*_ed25519
+*.p12
+
+# Personal notes for this machine, and handoffs not yet checked for private details
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+*handoff*.md
+/local/
+
+# Original sounds (downloaded or recorded; the built ones are committed)
+/data/raw/
+
+# Build output, logs and temporary files
+/build/
+/dist/
+/out/
+*.log
+*.tmp
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

@@ -1,0 +1,114 @@
+# Klang's sounds. After a change: python3 pipeline/build.py
+#
+# license: "cc0", "cc-by" (needs attribution and license_url) or "self".
+# Anything else stops the build, Sonniss included: its license doesn't allow
+# passing its sounds on as separate files, which a public repository does.
+#
+# sha256 is the original file's (sha256sum data/raw/<source>/<source_id>.wav),
+# so a changed or swapped download is noticed.
+
+[defaults]
+target_lufs = -16.0
+max_duration_sec = 8.0
+sample_rate = 48000
+bitrate_kbps = 128
+
+[[sound]]
+id = "zipper_01"
+category = "zipper"
+source = "kaino"
+source_id = "move-zipper-01"
+url = "https://kaino.dev/library/sfx?q=move-zipper-01"
+license = "cc0"
+sha256 = "c2a0614c18da0fda96a13544630eb34536991f10c0f765894c986a99b14cab0f"
+notes = "A jacket zipper pulled up"
+
+[[sound]]
+id = "page_turn_01"
+category = "page_turn"
+source = "kaino"
+source_id = "home-page-01"
+url = "https://kaino.dev/library/sfx?q=home-page-01"
+license = "cc0"
+sha256 = "d2e330e7a423aa47c03e7612d2c06cf32492ec561c20f7859a16f3f00ebbd0ca"
+notes = "A book page being turned"
+
+[[sound]]
+id = "keyboard_typing_01"
+category = "keyboard_typing"
+source = "kaino"
+source_id = "home-keyboard-01"
+url = "https://kaino.dev/library/sfx?q=home-keyboard-01"
+license = "cc0"
+sha256 = "cdf74c365774cd1d78439465493ff7381c6bf207d94edb63c96d968f79bd0fc8"
+notes = "Fast typing on a mechanical keyboard"
+
+[[sound]]
+id = "dice_roll_01"
+category = "dice_roll"
+source = "kaino"
+source_id = "cas-dice-roll-01"
+url = "https://kaino.dev/library/sfx?q=cas-dice-roll-01"
+license = "cc0"
+sha256 = "c3baad87e3cc0710d71c9e10d7a9d3f41539d5933bd0a61f12313527e621b9cd"
+notes = "Two dice rolling across a wooden table"
+
+[[sound]]
+id = "scissors_snip_01"
+category = "scissors_snip"
+source = "kaino"
+source_id = "home-scissors-01"
+url = "https://kaino.dev/library/sfx?q=home-scissors-01"
+license = "cc0"
+sha256 = "e5dacb32c38f7ab29f8a00fc5eb0db3b798169b4d173a4a31b21bceca0171dca"
+notes = "Scissors cutting paper"
+
+[[sound]]
+id = "door_knock_01"
+category = "door_knock"
+source = "kaino"
+source_id = "move-door-knock-01"
+url = "https://kaino.dev/library/sfx?q=move-door-knock-01"
+license = "cc0"
+sha256 = "06682d681ef7f5cca96870f0d93d76d4e8c8167a439ff8b1ffb2cc28668ab5c8"
+notes = "Three firm knocks on a wooden door"
+
+[[sound]]
+id = "doorbell_01"
+category = "doorbell"
+source = "kaino"
+source_id = "home-doorbell-01"
+url = "https://kaino.dev/library/sfx?q=home-doorbell-01"
+license = "cc0"
+sha256 = "44b5025503262f801052189faf1b471f9033a9c26134eb8f8e7ff7f3b028f32a"
+notes = "A two-tone doorbell"
+
+[[sound]]
+id = "toilet_flush_01"
+category = "toilet_flush"
+source = "kaino"
+source_id = "home-flush-01"
+url = "https://kaino.dev/library/sfx?q=home-flush-01"
+license = "cc0"
+sha256 = "5f938dee2602cc8ceb650d9e0f31c024e422c56c4346b037da35ac08e5c30932"
+notes = "A toilet flushing"
+
+[[sound]]
+id = "hammer_nail_01"
+category = "hammer_nail"
+source = "kaino"
+source_id = "crf-hammer-nail-01"
+url = "https://kaino.dev/library/sfx?q=crf-hammer-nail-01"
+license = "cc0"
+sha256 = "80d99c565c0d0815f1bdbda80ce8273667cd1c22d29bc78f9efcd8c648b25edb"
+notes = "A hammer driving a nail into wood"
+
+[[sound]]
+id = "dog_bark_01"
+category = "dog_bark"
+source = "kaino"
+source_id = "nat-dog-bark-01"
+url = "https://kaino.dev/library/sfx?q=nat-dog-bark-01"
+license = "cc0"
+sha256 = "50a6efc0cf8fe78fbc6e256fba6463cb9d7f42fec8cfbba59ed8aaa8a8caedab"
+notes = "A medium-sized dog barking twice"
