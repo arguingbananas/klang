@@ -7,7 +7,9 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
+from dataclasses import replace
 from unittest import mock
 from pathlib import Path
 
@@ -195,6 +197,25 @@ class TestGameOverHttp(ServerTest):
         self.assertEqual(st["status"], "answer")
         self.assertEqual((st["answer"]["category"], st["answer"]["winner"], st["answer"]["points"]),
                          (answer, "Ben", 27))
+
+    def test_slow_phone_gets_the_whole_sound(self):
+        """Slower in all than Handler.timeout, but never stalled that long."""
+        _, a, _ = self.post("/join", {"name": "Ana"})
+        self.post("/join", {"name": "Ben"})
+        self.post("/start", {"token": a["token"]})
+        rnd = self.server.game.round
+        rnd.clip = replace(rnd.clip, audio=bytes(12_000_000))    # more than the network buffers hold
+        with mock.patch.object(Handler, "timeout", 0.4), socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 65536)
+            s.settimeout(5)
+            s.connect(("127.0.0.1", self.port))
+            s.sendall(f"GET /round/{rnd.id}/audio?token={a['token']} HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n".encode())
+            got, start = 0, time.monotonic()
+            while part := s.recv(1 << 16):
+                got += len(part)
+                time.sleep(0.005)
+        self.assertGreater(got, 12_000_000)
+        self.assertGreater(time.monotonic() - start, 0.8)        # or this proved nothing
 
     def test_reconnect_returns_same_player(self):
         key = {"key": "0123456789abcdef" * 2}

@@ -57,8 +57,10 @@ const clock = new ServerClock();
 const player = new SoundPlayer();
 let sound = null;            // { round, buffer } once this round's sound is here
 let loadingRound = null;     // round id being fetched
+let loading = null;          // its AbortController
 let unplayable = null;       // round id whose sound this browser can't decode
 let playingRound = null;     // round id being played
+let playedWithin = 0;        // ms: how sure the clock was when it was scheduled
 let lastRoundId = null;
 let guessSent = false;
 let guessLost = false;       // sent, but no answer came: it may have arrived
@@ -373,6 +375,7 @@ function updateSound() {
     player.stop();
     playingRound = null;
   }
+  if (loadingRound && (!inRound || loadingRound !== r.id)) loading.abort();   // too late: free the line
   if (!inRound || !player.ctx) return;
   if (sound?.round !== r.id) { loadSound(r.id); return; }
   if (!player.ready) return;
@@ -380,13 +383,15 @@ function updateSound() {
   if (playingRound === r.id) {
     // Out of step with the others? A phone call stops this phone's audio
     // clock, and later polls time the server better. Before the sound starts
-    // a correction can't be heard, so even a small one is made.
-    // A server time that is itself uncertain is no reason to start again.
+    // a correction can't be heard, so every better estimate is used. After
+    // that it can: only for a difference the clock is sure of.
     const off = Math.abs(player.elapsed - elapsed);
-    const allowed = (elapsed < -0.3 ? 0.03 : 0.15) + clock.uncertainty / 1000;
-    if (off < allowed && player.missed < 0.15) return;
+    const wrong = elapsed < -0.3 ? off > 0.03 && clock.uncertainty <= playedWithin
+      : off > 0.15 + clock.uncertainty / 1000;
+    if (!wrong && player.missed < 0.15) return;
   }
   playingRound = r.id;
+  playedWithin = clock.uncertainty;
   player.play(sound.buffer, {
     elapsed,
     total: (r.deadline - r.t0) / 1000 + 5,       // on through the answer
@@ -397,7 +402,7 @@ async function loadSound(round) {
   if (loadingRound === round || unplayable === round) return;
   loadingRound = round;
   // Slow is fine, however long it takes; give up only when nothing arrives.
-  const stop = new AbortController();
+  const stop = loading = new AbortController();
   let timer = 0;
   const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), SEND_TIMEOUT_MS); };
   try {
@@ -413,6 +418,7 @@ async function loadSound(round) {
       parts.push(value);
     }
     const data = await new Blob(parts).arrayBuffer();
+    if (data.byteLength !== Number(res.headers.get("Content-Length"))) throw new Error("cut off");
     try {
       const buffer = await player.decode(data);
       if (state?.round?.id === round) sound = { round, buffer };
