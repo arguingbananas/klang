@@ -36,7 +36,7 @@ python3 pipeline/build.py --check # licenses, sounds, index and credits agree
 npm audit                         # known vulnerabilities in the dev tools
 ```
 
-Set `CHROME_PATH` if Chrome isn't on your `PATH`. Add a folder to a smoke test to save screenshots:
+Set `CHROME_PATH` if Chrome isn't on your `PATH`. Some Chromium builds can't play AAC, and the smoke tests fail in them. Add a folder to a smoke test to save screenshots:
 `npm run smoke -- shots`. There's no code formatter; `.editorconfig` sets the indentation.
 
 ## Pull requests

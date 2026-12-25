@@ -52,6 +52,7 @@ let polledAt = 0;            // performance.now() when it arrived
 const player = new SoundPlayer();
 let sound = null;            // { round, buffer } once this round's sound is here
 let loadingRound = null;     // round id being fetched
+let unplayable = null;       // round id whose sound this browser can't decode
 let playingRound = null;     // round id being played
 let lastRoundId = null;
 let guessSent = false;
@@ -336,13 +337,19 @@ function updateSound() {
 }
 
 async function loadSound(round) {
-  if (loadingRound === round) return;
+  if (loadingRound === round || unplayable === round) return;
   loadingRound = round;
   try {
     const res = await fetch(`/round/${round}/audio?token=${encodeURIComponent(token)}`, { cache: "no-store" });
     if (!res.ok) throw new Error(String(res.status));
-    const buffer = await player.decode(await res.arrayBuffer());
-    if (state?.round?.id === round) sound = { round, buffer };
+    const data = await res.arrayBuffer();
+    try {
+      const buffer = await player.decode(data);
+      if (state?.round?.id === round) sound = { round, buffer };
+    } catch {                       // trying again won't help
+      unplayable = round;
+      if (state?.round?.id === round) showGuessStatus("This browser can't play the sound. Try Chrome, Safari or Firefox.", "bad");
+    }
   } catch { /* the next poll tries again */ }
   if (loadingRound === round) loadingRound = null;
   if (sound?.round === round) updateSound();
