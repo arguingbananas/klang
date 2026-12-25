@@ -16,6 +16,18 @@ test("a slow answer doesn't make a phone late", () => {
   assert.ok(Math.abs(c.at(10_000) - 15_000) <= 5, `off by ${c.at(10_000) - 15_000} ms`);
 });
 
+test("the estimate is always within its stated uncertainty", () => {
+  const c = new ServerClock();
+  assert.equal(c.uncertainty, Infinity);
+  const check = () => assert.ok(Math.abs(c.offset - 5000) <= c.uncertainty + 1e-6, `${c.offset} +-${c.uncertainty}`);
+  poll(c, 5000, 0, 5, 5);
+  check();
+  for (let i = 1; i <= 70; i++) { poll(c, 5000, i * 400, 5, 350 + (i % 5) * 10); check(); }   // the quick one ages out
+  poll(c, 5000, 30_000, 5, 5);
+  check();
+  assert.equal(c.uncertainty, 5);
+});
+
 test("two phones with different delays agree", () => {
   const a = new ServerClock(), b = new ServerClock();
   for (let i = 0; i < 12; i++) {

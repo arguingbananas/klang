@@ -88,6 +88,6 @@
     "ping_pong": {"label": "ping pong", "domain": "out", "tier": "medium", "synonyms": ["table tennis", "ping pong ball", "pingpong", "ping pong table"]},
     "tennis_hit": {"label": "tennis", "domain": "out", "tier": "medium", "synonyms": ["tennis ball", "tennis racket", "racket", "racquet", "playing tennis"]},
     "bowling_strike": {"label": "bowling", "domain": "out", "tier": "medium", "synonyms": ["bowling alley", "bowling pins", "bowling ball", "pins falling", "strike", "ten pin"]},
-    "camera_shutter": {"label": "camera", "domain": "out", "tier": "medium", "synonyms": ["camera shutter", "shutter", "taking a photo", "taking a picture", "photo", "photograph", "click", "camera click", "camera flash", "flash"]}
+    "camera_shutter": {"label": "camera", "domain": "out", "tier": "medium", "synonyms": ["camera shutter", "shutter", "taking a photo", "taking a picture", "photo", "photograph", "click", "camera click"]}
   }
 }

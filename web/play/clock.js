@@ -10,10 +10,13 @@ export class ServerClock {
 
   get known() { return this.samples.length > 0; }
 
+  get best() { return this.samples.reduce((a, b) => (b.trip < a.trip ? b : a)); }
+
   /** Best estimate of server time minus this phone's time, in ms. */
-  get offset() {
-    return this.samples.reduce((a, b) => (b.trip < a.trip ? b : a)).offset;
-  }
+  get offset() { return this.best.offset; }
+
+  /** The estimate is right to within this many ms. */
+  get uncertainty() { return this.known ? this.best.trip / 2 : Infinity; }
 
   /** A poll sent at `sent` and answered at `received` (this phone's clock). */
   add(sent, received, serverNow) {

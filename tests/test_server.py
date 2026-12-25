@@ -197,7 +197,10 @@ class TestGameOverHttp(ServerTest):
                          (answer, "Ben", 27))
 
     def test_reconnect_returns_same_player(self):
-        _, a, _ = self.post("/join", {"name": "Ana"})
+        key = {"key": "0123456789abcdef" * 2}
+        _, a, _ = self.post("/join", {"name": "Ana", **key})
+        _, retry, _ = self.post("/join", {"name": "Ana", **key})      # the first answer got lost
+        self.assertEqual(retry, a)
         _, again, _ = self.post("/join", {"name": "whatever", "token": a["token"]})
         self.assertEqual(again, a)
 
