@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import secrets
 import unicodedata
 from dataclasses import dataclass, field
@@ -64,6 +65,7 @@ class Player:
     last_seen: int
     score: int = 0
     waiting: bool = False      # joined during a game; plays from the next one
+    key: str | None = None     # the phone's own id for its join, if it sent one
     guess: str | None = None   # this round's guess, if any
     guess_correct: bool = False
 
@@ -95,6 +97,9 @@ def clean_name(name: object) -> str:
     if not 1 <= len(name) <= MAX_NAME_CHARS:
         raise GameError(400, "bad_name")
     return name
+
+
+JOIN_KEY = re.compile(r"[0-9a-f]{32}")
 
 
 class Game:
@@ -212,21 +217,29 @@ class Game:
 
     # --- actions
 
-    def join(self, now: int, name: object, token: object = None) -> Player:
+    def join(self, now: int, name: object, token: object = None, key: object = None) -> Player:
         if isinstance(token, str) and token in self.by_token:
             p = self.by_token[token]       # reconnecting
             p.last_seen = now
             return p
         name = clean_name(name)
-        if any(p.name.casefold() == name.casefold() for p in self.players):
+        if key is not None and not (isinstance(key, str) and JOIN_KEY.fullmatch(key)):
+            raise GameError(400, "bad_key")
+        # The same join sent again, because its answer got lost: same player.
+        # The name may have been changed in between.
+        same = next((p for p in self.players if key is not None and p.key == key), None)
+        if any(p.name.casefold() == name.casefold() for p in self.players if p is not same):
             raise GameError(409, "name_taken")
+        if same is not None:
+            same.name, same.last_seen = name, now
+            return same
         if len(self.players) >= MAX_PLAYERS:
             away = [q for q in self.players if q.away(now)]
             if not away:
                 raise GameError(409, "full")
             self._remove(min(away, key=lambda q: q.last_seen))
         p = Player(self._next_id, name, secrets.token_urlsafe(16), now, now,
-                   waiting=self.status != "lobby")
+                   waiting=self.status != "lobby", key=key)
         self._next_id += 1
         self.players.append(p)
         self.by_token[p.token] = p

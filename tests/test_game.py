@@ -259,6 +259,22 @@ class TestWholeGame(GameTest):
         self.g.again(self.now, a)
         self.assertEqual((self.g.status, self.g.by_token[a].score), ("countdown", 0))
 
+    def test_joining_again_after_a_lost_answer(self):
+        key, other = "a" * 32, "b" * 32
+        ana = self.g.join(self.now, "Ana", None, key)
+        self.now += 6000
+        self.assertIs(self.g.join(self.now, "Ana", None, key), ana)
+        self.assertEqual(ana.last_seen, self.now)
+        self.assertIs(self.g.join(self.now, "Anna", None, key), ana)      # changed the name first
+        self.assertEqual([p.name for p in self.g.players], ["Anna"])
+        ben = self.g.join(self.now, "Ben", None, other)
+        self.assertRefused("name_taken", self.g.join, self.now, "Anna", None, other)
+        self.assertRefused("name_taken", self.g.join, self.now, "Anna")
+        self.assertEqual(ben.name, "Ben")
+        for bad in ("", "a" * 31, "A" * 32, 5, ["a"]):
+            self.assertRefused("bad_key", self.g.join, self.now, "Cy", None, bad)
+        self.assertEqual(len(self.g.players), 2)
+
     def test_play_again_needs_two_players(self):
         a, b = self.started(2)
         self.g.status = "final"

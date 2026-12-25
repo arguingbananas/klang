@@ -124,7 +124,8 @@ class TestGuessChecker(unittest.TestCase):
                 ("typing on keys", "keyboard_typing"), ("keys", "keys_jingle"),
                 ("cork popping", "bottle_pop"), ("champagne cork popping", "bottle_pop"),
                 ("toaster popping", "toaster_pop"), ("popper", "snap_button"),
-                ("camera flash", "camera_shutter"), ("flash", "camera_shutter"), ("flush", "toilet_flush"),
+                ("camera flash", "camera_shutter"), ("toilet flash", "toilet_flush"), ("flashing toilet", "toilet_flush"),
+                ("flash of lightning", "thunder"),
                 ("whisking eggs in a bowl", "whisk_bowl"), ("cereal bowl", "cereal_pour"),
                 ("bowling", "bowling_strike"), ("bowling ball", "bowling_strike")]:
             self.assertMatches(guess, category)

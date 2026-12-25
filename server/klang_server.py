@@ -217,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                 g.touch(now, body.get("token"))
                 g.tick(now)
                 if path == "/join":
-                    p = g.join(now, body.get("name"), body.get("token"))
+                    p = g.join(now, body.get("name"), body.get("token"), body.get("key"))
                     result = {"token": p.token, "playerId": p.id}
                 elif path == "/start":
                     g.start(now, body.get("token"))

@@ -95,7 +95,7 @@ POST bodies are JSON (`Content-Type: application/json` is required), at most 1 K
 | `GET /`, `/play.js`, `/clock.js`, `/play.css`, `/js/player.js` | | The phone page |
 | `GET /state?token=…` | | The game as this player should see it |
 | `GET /round/<id>/audio?token=…` | | The round's sound (AAC in MP4), from the countdown on, for players only |
-| `POST /join` | `{name, token?}` | Join, or rejoin with a stored token; returns `{token, playerId}` |
+| `POST /join` | `{name, key}` or `{token}` | Join, or rejoin with a stored token; returns `{token, playerId}`. The phone makes up `key` (32 hex digits): the same key again, after a lost answer, gives the same player |
 | `POST /start` | `{token}` | Leader only: start |
 | `POST /guess` | `{token, roundId, guess}` | One guess, at most 40 characters; returns `{correct}` |
 | `POST /again` | `{token}` | Leader only: play again |
@@ -114,8 +114,8 @@ page, its scripts and the API. It doesn't log requests, names or guesses, and ke
 - Browsers allow sound only after a tap, so the Join button turns it on. After a reload the page asks for a tap again.
 - On iPhones the page asks for the "playback" audio session, so the silent switch shouldn't mute the game (iOS 17 or
   newer).
-- Each phone works out the server's clock from its quickest recent check-ins and starts every repeat by it. If it falls
-  more than 0.15 seconds out of step, for example after a phone call, it starts the sound again in the right place.
+- Each phone works out the server's clock from its quickest recent check-ins and starts every repeat by it. If it is
+  clearly out of step (by over 0.15 seconds, for example after a phone call), it starts the sound again in the right place.
 - Sounds are AAC in `.m4a` files, which iPhones and Android phones both play. Ogg needs iOS 18.4.
   A few open-source Chromium builds have no AAC; there the page says it can't play the sound.
 

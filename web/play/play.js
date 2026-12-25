@@ -9,7 +9,7 @@ import { ServerClock } from "./clock.js";
 
 const POLL_MS = 250;
 const POLL_TIMEOUT_MS = 3000;      // then the poll is given up and tried again
-const SEND_TIMEOUT_MS = 5000;      // the same for joins, guesses and sounds
+const SEND_TIMEOUT_MS = 5000;      // the same for joins and guesses, and for a sound that stops arriving
 const SILENT_MS = 2500;            // no answer for this long: "Reconnecting…"
 const TOKEN_KEY = "klang-token";
 const INPUT_KEY = "klang-input";   // "type" or "wheel": how this phone guesses
@@ -69,16 +69,23 @@ function serverNow() {
   return clock.at(performance.now());
 }
 
+/** A signal that aborts after `ms`. (AbortSignal.timeout needs iOS 16.) */
+function giveUpAfter(ms) {
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), ms);
+  return stop.signal;
+}
+
 /** Ask the server. Never throws: status 0 means no answer came. */
 async function api(path, body) {
   let res;
   try {
-    res = await fetch(path, body === undefined ? { cache: "no-store", signal: AbortSignal.timeout(POLL_TIMEOUT_MS) } : {
+    res = await fetch(path, body === undefined ? { cache: "no-store", signal: giveUpAfter(POLL_TIMEOUT_MS) } : {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      signal: giveUpAfter(SEND_TIMEOUT_MS),
     });
   } catch {
     return { ok: false, status: 0, data: null };
@@ -97,11 +104,20 @@ const JOIN_ERRORS = {
   bad_name: "Use 1 to 16 letters or numbers.",
 };
 
+// Sent with every try to join, so that when an answer gets lost, the next try
+// gets the same player instead of "someone already has that name".
+let joinKey = null;
+function newKey() {
+  return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function join(name) {
   // Rejoining sends only the token: if the server doesn't know it, it refuses
   // (no name), and we show the join screen instead of making a new player.
-  const res = await api("/join", name === undefined ? { token } : { name });
+  joinKey ||= newKey();
+  const res = await api("/join", name === undefined ? { token } : { name, key: joinKey });
   if (res.ok) {
+    joinKey = null;
     token = res.data.token;
     saveToken(token);
     el.joinError.textContent = "";
@@ -365,8 +381,10 @@ function updateSound() {
     // Out of step with the others? A phone call stops this phone's audio
     // clock, and later polls time the server better. Before the sound starts
     // a correction can't be heard, so even a small one is made.
+    // A server time that is itself uncertain is no reason to start again.
     const off = Math.abs(player.elapsed - elapsed);
-    if (off < (elapsed < -0.3 ? 0.03 : 0.15)) return;
+    const allowed = (elapsed < -0.3 ? 0.03 : 0.15) + clock.uncertainty / 1000;
+    if (off < allowed && player.missed < 0.15) return;
   }
   playingRound = r.id;
   player.play(sound.buffer, {
@@ -378,11 +396,23 @@ function updateSound() {
 async function loadSound(round) {
   if (loadingRound === round || unplayable === round) return;
   loadingRound = round;
+  // Slow is fine, however long it takes; give up only when nothing arrives.
+  const stop = new AbortController();
+  let timer = 0;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), SEND_TIMEOUT_MS); };
   try {
+    alive();
     const res = await fetch(`/round/${round}/audio?token=${encodeURIComponent(token)}`,
-      { cache: "no-store", signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+      { cache: "no-store", signal: stop.signal });
     if (!res.ok) throw new Error(String(res.status));
-    const data = await res.arrayBuffer();
+    const parts = [];
+    for (const reader = res.body.getReader(); ;) {
+      alive();
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+    }
+    const data = await new Blob(parts).arrayBuffer();
     try {
       const buffer = await player.decode(data);
       if (state?.round?.id === round) sound = { round, buffer };
@@ -391,6 +421,7 @@ async function loadSound(round) {
       if (state?.round?.id === round) showGuessStatus("This browser can't play the sound. Try Chrome, Safari or Firefox.", "bad");
     }
   } catch { /* the next poll tries again */ }
+  clearTimeout(timer);
   if (loadingRound === round) loadingRound = null;
   if (sound?.round === round) updateSound();
 }

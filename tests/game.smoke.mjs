@@ -55,18 +55,21 @@ async function until(cond, what, ms = 30_000) {
   }
 }
 
-/** Runs in each phone: lets a test drop, stall or delay its requests, and
+/** Runs in each phone: lets a test drop or stall its requests, or lose or delay
+ * the answers; takes away what older phones lack (AbortSignal.timeout); and
  * keeps the page's AudioContext and scheduled sounds where a test can see them. */
 function trouble() {
   const real = window.fetch;
-  window.net = { drop: null, stall: null, delay: null };
+  window.net = { drop: null, stall: null, lose: null, delay: null };
+  delete AbortSignal.timeout;
   window.fetch = async (url, options) => {
-    const { drop, stall, delay } = window.net;
+    const { drop, stall, lose, delay } = window.net;
     if (drop && url.startsWith(drop)) throw new TypeError("dropped by the test");
     if (stall && url.startsWith(stall)) {
       await new Promise((_, fail) => options.signal.addEventListener("abort", () => fail(options.signal.reason)));
     }
     const res = await real(url, options);
+    if (lose && url.startsWith(lose)) throw new TypeError("answer lost by the test");
     if (delay && url.startsWith(delay)) await new Promise((r) => setTimeout(r, 1000));
     return res;
   };
@@ -146,11 +149,11 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 let ana, ben, cy;
 try {
   await check("two phones join; the first leads and starts", async () => {
-    ana = await phone("Ana", async (page) => {            // her first try is lost
-      await net(page, { drop: "/join" });
+    ana = await phone("Ana", async (page) => {            // the answer to her first try is lost
+      await net(page, { lose: "/join" });
       await page.click("#join-form button");
       await page.waitForFunction(() => /Couldn't reach/.test(document.querySelector("#join-error").textContent));
-      await net(page, { drop: null });
+      await net(page, { lose: null });
       await page.waitForSelector("#join-form button:not([disabled])");
     });
     ben = await phone("Ben", async (page) => {            // a poll from before he joins is answered after
@@ -200,6 +203,11 @@ try {
 
   await check("round 2: everyone guessing wrong ends the round", async () => {
     await ana.click("#input-mode");                   // back to typing
+    await net(ben, { lose: "/guess" });               // it arrives, but Ben's phone doesn't hear so
+    await guess(ben, "qqq");
+    await ben.waitForFunction(() => /did arrive/.test(document.querySelector("#guess-status").textContent));
+    assert.equal(await ben.$eval("#guess", (e) => e.disabled), true, "Ben can guess again");
+    await net(ben, { lose: null });
     await ana.waitForSelector("#guess:not([disabled])");
     await net(ana, { drop: "/guess" });
     await guess(ana, "zzz");
@@ -207,7 +215,6 @@ try {
     await net(ana, { drop: null });
     await ana.waitForSelector("#guess:not([disabled])");
     await ana.click("#guess-form button");            // still typed in: send it again
-    await guess(ben, "qqq");
     const t = await until((x) => x.status === "answer" && x.round === 2, "round 2's answer");
     assert.equal(t.round, 2);
     await ben.waitForFunction(() => /Everyone guessed wrong/.test(document.querySelector("#answer-result").textContent));

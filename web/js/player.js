@@ -93,7 +93,7 @@ export class SoundPlayer {
   constructor() {
     this.ctx = null;
     this.analyser = null;
-    this.playing = null;     // { nodes, out, start }
+    this.playing = null;     // { nodes, out, start, lag }
   }
 
   /** Call from a tap: browsers keep sound off until one. */
@@ -117,6 +117,12 @@ export class SoundPlayer {
   /** Seconds since the start of the first repeat, by the audio clock. */
   get elapsed() {
     return this.playing ? this.ctx.currentTime + LEAD - this.playing.start : 0;
+  }
+
+  /** Seconds the audio clock has stood still since play(): a phone call or
+   * another app took the sound away for that long. */
+  get missed() {
+    return this.playing ? performance.now() / 1000 - this.ctx.currentTime - this.playing.lag : 0;
   }
 
   /** @param {ArrayBuffer} data @returns {Promise<AudioBuffer>} */
@@ -186,7 +192,7 @@ export class SoundPlayer {
       node.start(now + r.at, r.offset, r.length);
       nodes.push(node);
     }
-    this.playing = { nodes, out, start };
+    this.playing = { nodes, out, start, lag: performance.now() / 1000 - ctx.currentTime };
   }
 
   stop() {
