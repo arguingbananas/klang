@@ -121,7 +121,7 @@ class TestGuessChecker(unittest.TestCase):
         for guess, category in [
                 ("keyboard clicking", "keyboard_typing"), ("clicking on a keyboard", "keyboard_typing"),
                 ("keybord clicking", "keyboard_typing"), ("computer keys", "keyboard_typing"),
-                ("typing on keys", "keyboard_typing"), ("keys", "keys_jingle"),
+                ("typing on keys", "keyboard_typing"), ("jingling keys", "keys_jingle"),
                 ("cork popping", "bottle_pop"), ("champagne cork popping", "bottle_pop"),
                 ("toaster popping", "toaster_pop"), ("popper", "snap_button"),
                 ("camera flash", "camera_shutter"), ("toilet flash", "toilet_flush"), ("flashing toilet", "toilet_flush"),
@@ -134,9 +134,59 @@ class TestGuessChecker(unittest.TestCase):
 
     def test_a_typo_never_rules_out_an_exact_word(self):
         self.assertMatches("copper coin", *self.check.matches("coin"))
-        self.assertMatches("dog or kiten", "dog_bark")     # naming two still gains nothing:
-        self.assertMatches("kiten", "cat_purr")            # the cat wouldn't have counted
+        self.assertMatches("dog or kiten", *self.check.matches("dog"))     # naming two still gains nothing:
+        self.assertMatches("kiten", "cat_purr", "cat_meow")    # the cat wouldn't have counted
         self.assertMatches("clicking a mousse", "mouse_click")   # but a typo may narrow
+        self.assertFalse(self.check.is_correct("clicking a mousse", "pen_click"))
+
+    def test_sound_alikes_count_one_way_or_both(self):
+        self.assertTrue(self.check.is_correct("goose", "duck"))
+        self.assertTrue(self.check.is_correct("dog barking", "wolf"))
+        self.assertFalse(self.check.is_correct("wolf", "dog_bark"))
+        self.assertFalse(self.check.is_correct("goose or cow", "duck"))
+
+    def test_naming_the_sound_and_one_like_it(self):
+        self.assertTrue(self.check.is_correct("angry dog barking", "dog_bark"))
+        self.assertTrue(self.check.is_correct("typing on an old typewriter", "keyboard_typing"))
+        self.assertFalse(self.check.is_correct("angry dog barking", "duck"))
+        self.assertFalse(self.check.is_correct("duck, goose or cow", "duck"))
+
+    def test_a_guess_is_read_one_way_only(self):
+        self.assertTrue(self.check.is_correct("chiken door", "chicken"))
+        self.assertFalse(self.check.is_correct("chiken door", "door_slam"))
+        self.assertFalse(self.check.is_correct("pooring coffee", "blender"))
+        self.assertMatches("beeping in my car", "car_horn")
+        self.assertFalse(self.check.is_correct("beeping in my car", "smoke_alarm"))
+
+    def test_a_whole_name_outlasts_side_words(self):
+        self.assertTrue(self.check.is_correct("train brakes", "train_horn"))
+        self.assertFalse(self.check.is_correct("train brakes", "tire_screech"))
+        self.assertTrue(self.check.is_correct("rain on the beach", "rain_window"))
+        self.assertTrue(self.check.is_correct("walking on a trail", "footsteps_gravel"))    # not a train
+        self.assertTrue(self.check.is_correct("sink drain", "faucet"))
+
+    def test_endings_that_hide_an_e(self):
+        self.assertMatches("taping", *self.check.matches("tape"))
+        self.assertIn("peel_tape", self.check.matches("taping"))
+        self.assertMatches("taps", "faucet")
+
+    def test_background_words_never_rule_anything_out(self):
+        self.assertMatches("coffee", "blender")
+        self.assertMatches("pouring coffee", *self.check.matches("pouring"))
+        self.assertMatches("zipping a bag", "zipper")
+        self.assertMatches("bag", "plastic_bag")
+        self.assertMatches("clicking a mouse in the snow", "mouse_click")
+        self.assertFalse(self.check.is_correct("pouring coffee", "blender"))      # nor add an answer
+
+    def test_everyday_guesses(self):
+        text = (ROOT / "tests" / "everyday_guesses.txt").read_text(encoding="utf-8")
+        lines = "\n".join(ln for ln in text.splitlines() if not ln.startswith("#")).replace("\n    ", " ").splitlines()
+        self.assertGreater(len(lines), 80)
+        for line in lines:
+            category, guesses = line.split(":")
+            for guess in guesses.split(";"):
+                with self.subTest(guess=guess.strip(), category=category):
+                    self.assertTrue(self.check.is_correct(guess, category))
 
     def test_nothing_named(self):
         for guess in ("", "?!", "the", "water", "seesaw"):
@@ -171,10 +221,17 @@ class TestCategoryData(unittest.TestCase):
                     self.assertLessEqual(len(term), rules.MAX_GUESS_CHARS)
 
     def test_labels_are_unique_and_not_shared(self):
-        # A label is what the guess wheel sends, so it must name one sound.
+        # A label is what tapping a suggestion sends, so it must name one sound.
         self.assertEqual(len({c.label for c in CATEGORIES.values()}), len(CATEGORIES))
         for category, c in CATEGORIES.items():
             self.assertEqual(self.check.matches(c.label), {category})
+
+    def test_sound_alikes_exist(self):
+        for category, c in CATEGORIES.items():
+            self.assertLessEqual(c.also, set(CATEGORIES) - {category}, category)
+
+    def test_background_words_are_terms(self):
+        self.assertLessEqual({self.key(t) for t in RAW["loose"]}, set(self.owners))
 
     def test_tiers_and_domains(self):
         for category, c in CATEGORIES.items():

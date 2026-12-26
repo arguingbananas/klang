@@ -56,8 +56,10 @@ FORM_MIN_LETTERS = 4
 FILLER_WORDS = frozenset({"a", "an", "the"})
 SUFFIXES = ("ing", "ed", "er", "es", "s")
 # Words that only look like another word with an ending: a drawer isn't
-# someone who draws. They keep their own form.
-OWN_WORDS = frozenset({"bowling", "cracker", "drawer", "lighter", "popper", "shutter", "toaster"})
+# someone who draws, a tired person isn't tires, and pants aren't a dog's
+# panting. They keep their own form.
+OWN_WORDS = frozenset({"bowling", "chopper", "cracker", "crackers", "crowing", "drawer", "flying", "lighter", "pants",
+                       "popper", "recorder", "shower", "shutter", "tired", "toaster", "trumpeting"})
 
 _NOT_WORD = re.compile(r"[^a-z0-9 ]+")
 _SPACES = re.compile(r" +")
@@ -97,7 +99,8 @@ def word_forms(word: str):
             if len(base) < 3:
                 continue
             yield base
-            yield base + "e"
+            if suffix != "s":
+                yield base + "e"
             if base[-1] == base[-2]:
                 yield base[:-1]
 
@@ -107,6 +110,7 @@ class _Match:
     start: int  # first guess word covered
     end: int    # one past the last guess word covered
     category: str
+    loose: int  # how easily it gives way to other terms: 0 (never) to 5 (first), see _named
 
     def inside(self, other: "_Match") -> bool:
         """Strictly inside other's span (shorter, and covered by it)."""
@@ -120,6 +124,8 @@ class Category:
     synonyms: tuple[str, ...]
     domain: str = ""
     tier: str = ""
+    also: frozenset[str] = frozenset()      # categories that sound alike: their names count too
+    loose: frozenset[str] = frozenset()     # terms that name it only when nothing else in the guess names a sound
 
     @property
     def terms(self) -> tuple[str, ...]:
@@ -133,6 +139,7 @@ class GuessChecker:
     def __init__(self, categories: dict[str, Category]):
         raw_terms = [(normalize(term).split(), category)
                      for category, c in categories.items() for term in c.terms]
+        self.also = {category: c.also for category, c in categories.items()}
         # Every word that appears in a name or synonym, as written.
         self.known_words = {w for words, _ in raw_terms for w in words}
         # Each name and synonym as a tuple of base words (see base()),
@@ -142,15 +149,27 @@ class GuessChecker:
             key = (self.base_words(words), category)
             if key[0] and key not in self.terms:
                 self.terms.append(key)
+        # Terms that give way to others in the guess, 1 the last: a sound's
+        # whole name that is listed as loose ("rain"); a single word that isn't
+        # in the name of a sound it means (2: "moo" for a cow, "fork" for
+        # cutlery); any other term listed as loose (4: "door").
+        names = {category: self.base_words(normalize(c.label).split()) for category, c in categories.items()}
+        in_a_name = {term for term, category in self.terms if len(term) > 1 or term[0] in names[category]}
+        listed = {self.base_words(normalize(term).split()) for c in categories.values() for term in c.loose}
+        self.loose = dict.fromkeys({term for term, _ in self.terms} - in_a_name, 2)
+        self.loose |= {term: 1 if term in names.values() else 4 for term in listed}
         # Known words long enough to forgive one typo.
         self.typo_words = sorted(w for w in self.known_words if len(w) >= TYPO_MIN_LETTERS)
 
     def base(self, word: str) -> str | None:
         """The shortest form of a word (word_forms) that is a known word, so
-        "knocks", "knocked" and "knocking" all read as "knock". None if no form
-        is known."""
+        "knocks", "knocked" and "knocking" all read as "knock"; but "taping"
+        and "tapes" as "tape", not "tap". None if no form is known."""
         known = [f for f in word_forms(word) if f in self.known_words]
-        return min(known, key=len) if known else None
+        if not known:
+            return None
+        short = min(known, key=len)
+        return short + "e" if short + "e" in known else short
 
     def base_words(self, words: list[str]) -> tuple[str, ...]:
         return tuple(self.base(w) or w for w in words if w not in FILLER_WORDS)
@@ -166,40 +185,60 @@ class GuessChecker:
             return set()
         return {self.base(w) for w in self.typo_words if within_one_edit(word, w)}
 
-    def matches(self, guess: str) -> set[str]:
-        """The categories a guess could mean, after the spec's rules. Each
-        term found narrows it: "click" may be a pen or a mouse, "mouse click"
-        only a mouse, and "dog or cat" is nothing, so it is wrong. A word that
-        is only a typo away from a term may narrow it too, but never rules out
-        what the rest of the guess says ("a copper coin" isn't a popper)."""
+    def _named(self, guess: str) -> list[list[set[str]]]:
+        """What the terms found in the guess could mean, one set of categories
+        a term: first for all of them; then for fewer and fewer, the loosest
+        left out first, in case they name nothing together. So "pouring coffee"
+        isn't a coffee grinder. A misspelled word gives way to one spelled right
+        ("a copper coin" isn't a popper), except to those listed as loose."""
         words = [w for w in normalize(guess[:MAX_GUESS_CHARS]).split() if w not in FILLER_WORDS]
         readings = [self._readings(w) for w in words]
+        spelled = [self.base(w) is not None for w in words]
         found: list[_Match] = []
         # Names and synonyms, as whole words, in any of their forms.
         for term, category in self.terms:
             n = len(term)
             for i in range(len(words) - n + 1):
                 if all(term[k] in readings[i + k] for k in range(n)):
-                    found.append(_Match(i, i + n, category))
+                    loose = self.loose.get(term, 0)
+                    if not all(spelled[i:i + n]):
+                        loose = 5 if loose else 3
+                    found.append(_Match(i, i + n, category, loose))
         # A match inside a longer one doesn't count ("pop" in "pop tab").
         kept = [m for m in found if not any(m.inside(o) for o in found)]
-        by_span: dict[tuple[int, int], set[str]] = {}
-        for m in kept:
-            by_span.setdefault((m.start, m.end), set()).add(m.category)
-        if not by_span:
-            return set()
-        exact = [cats for (start, end), cats in by_span.items()
-                 if all(self.base(w) is not None for w in words[start:end])]
-        return set.intersection(*by_span.values()) or (set.intersection(*exact) if exact else set())
+        named = []
+        for limit in (5, 4, 3, 2, 1, 0):
+            by_span: dict[tuple[int, int], set[str]] = {}
+            for m in kept:
+                if m.loose <= limit:
+                    by_span.setdefault((m.start, m.end), set()).add(m.category)
+            if by_span:
+                named.append(list(by_span.values()))
+        return named
+
+    def matches(self, guess: str) -> set[str]:
+        """The categories a guess could mean, after the spec's rules. Each
+        term found narrows it: "click" may be a pen or a mouse, "mouse click"
+        only a mouse, and "dog or cat" is nothing, so it is wrong."""
+        return next((both for terms in self._named(guess) if (both := set.intersection(*terms))), set())
 
     def is_correct(self, guess: str, answer: str) -> bool:
-        """Correct if the answer is what the guess names, or one of the
-        categories that share the term it uses."""
-        return answer in self.matches(guess)
+        """Correct if every term that counts names the answer or a sound so
+        like it that it counts too: "goose" for a duck, and "angry dog
+        barking" for a barking dog, although angry dogs growl."""
+        accepted = {answer, *self.also[answer]}
+        for terms in self._named(guess):
+            if both := set.intersection(*terms):
+                return not accepted.isdisjoint(both)
+            if all(not accepted.isdisjoint(cats) for cats in terms):
+                return True
+        return False
 
 
 def load_categories(path: str | Path) -> dict[str, Category]:
     """Read data/categories.json, by category id."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    return {cid: Category(c["label"], tuple(c["synonyms"]), c["domain"], c["tier"])
+    loose = frozenset(data["loose"])
+    return {cid: Category(c["label"], tuple(c["synonyms"]), c["domain"], c["tier"],
+                          frozenset(c.get("also", ())), loose.intersection((c["label"], *c["synonyms"])))
             for cid, c in data["categories"].items()}

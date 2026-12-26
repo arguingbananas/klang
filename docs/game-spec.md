@@ -24,6 +24,9 @@ player to name it scores, and the sooner, the more points.
 One guess per sound. A wrong guess puts that player out until the next sound. Others see **that** they guessed wrong,
 not **what** they guessed; every guess is shown when the round ends.
 
+While someone types, up to six sounds with a word starting that way are offered as buttons: "ch" offers a chainsaw and
+a church bell. Tapping one guesses it at once. Any other words can be typed in full and sent with Guess.
+
 ### 2.3 Points
 
 A correct guess scores 27 points at once, one less for every 0.7 seconds that pass, and never less than 1. Nobody else
@@ -67,10 +70,20 @@ A round ends when someone is right, when everyone still in has guessed wrong, or
    "click" is right for a pen, a mouse, a light switch or a camera.
 6. **Each term narrows the guess.** "Clicking a mouse" can only be the mouse. "Dog or cat" fits nothing, so listing
    answers is wrong. A term found only by correcting a typo never rules out one spelled right: a "copper coin" is a coin,
-   not a popper.
+   not a popper. ("Chiken door" is still a chicken: the words listed in `loose`,
+   below, give way even to a misspelled name, unless that is listed too: a "trail" is not a "train".)
+7. **Background words:** a single word that isn't in the name of its sound, like "coffee" for a blender, counts on its
+   own but never rules out what the rest of the guess names: "pouring coffee" is pouring. The same goes for a few terms
+   that are in a name but often come up beside other sounds: `loose` in `data/categories.json`, like "snow" and "door".
+   A sound's whole name ("rain") outlasts such words. A guess is read one way only, so extra words never add an answer.
+8. **Sound-alikes:** `also` lists other categories whose names count for this one, because players can't fairly be
+   expected to tell them apart: "goose" is right for a duck, and "coffee grinder" for a blender. It need not go both
+   ways: "dog" is right for a howling wolf, but "wolf" isn't for a barking dog. A guess may mix the two: "angry dog
+   barking" is right for a barking dog, although "angry dog" is a name for the growling one.
 
 Unit tests check the word list: a term may belong to two categories only if it is in `shared`, every term on its own
-means only its own categories, and no label is shared.
+means only its own categories, and no label is shared. `tests/everyday_guesses.txt`
+holds guesses people are likely to type, which must all count.
 
 A category should pass the "blindfolded kitchen test": most people can name the sound in one to three words after
 hearing it once.
@@ -92,7 +105,7 @@ POST bodies are JSON (`Content-Type: application/json` is required), at most 1 K
 
 | Method and path | Body | Does |
 |---|---|---|
-| `GET /`, `/play.js`, `/clock.js`, `/play.css`, `/js/player.js` | | The phone page |
+| `GET /`, `/play.js`, `/clock.js`, `/suggest.js`, `/play.css`, `/js/player.js` | | The phone page |
 | `GET /state?token=…` | | The game as this player should see it |
 | `GET /round/<id>/audio?token=…` | | The round's sound (AAC in MP4), from the countdown on, for players only |
 | `POST /join` | `{name, key}` or `{token}` | Join, or rejoin with a stored token; returns `{token, playerId}`. The phone makes up `key` (32 hex digits): the same key again, after a lost answer, gives the same player |
@@ -142,7 +155,7 @@ start and gives it back over `secs` seconds.
 
 ## 8. Later
 
-- **Sounds for all 86 categories, then four or five of each**, on different surfaces where it matters (a coin on wood,
-  tile or metal). A small set is what made Skugga repetitive. Then more categories, to 100 or beyond.
+- **Sounds for every category, four or five of each**, on different surfaces where it matters (a coin on wood,
+  tile or metal). A small set is what made Skugga repetitive.
 - Hard mode in the game, once the listening page shows what's fun.
 - A shared-screen mode, and a QR code for joining.

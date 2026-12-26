@@ -341,7 +341,7 @@ class TestSecrecy(GameTest):
     """Spec section 5: phones get nothing that names the sound, and no
     sound before its countdown."""
 
-    def test_state_lists_every_sound_for_the_wheel(self):
+    def test_state_lists_every_sound_to_suggest(self):
         a = self.join("Ana")
         self.assertEqual(self.g.state(self.now, a)["choices"], LABELS)
 
@@ -349,7 +349,7 @@ class TestSecrecy(GameTest):
         a, b, _ = self.started()
         self.guess(b, self.wrong())
         state = self.g.state(self.now, a)
-        # The wheel's list names every category, the same in every state, so it
+        # The list for suggestions names every category, the same in every state, so it
         # tells nothing about this round; everything else must not name it.
         self.assertEqual(state.pop("choices"), LABELS)
         text = json.dumps(state)
