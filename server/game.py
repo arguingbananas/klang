@@ -328,7 +328,7 @@ class Game:
             "serverNow": now,
             "totalRounds": self.total_rounds,
             "minPlayers": MIN_PLAYERS,
-            "choices": sorted(c.label for c in self.categories.values()),   # for the guess wheel; not secret
+            "choices": sorted(c.label for c in self.categories.values()),   # offered while typing; not secret
             "maxPlayers": MAX_PLAYERS,
             "players": [{
                 "id": p.id,

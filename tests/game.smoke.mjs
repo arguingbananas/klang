@@ -5,7 +5,7 @@
 //   npm run smoke:game -- path/to/shots  # also save screenshots there
 //
 // tests/game_launcher.py starts the server with fast timings and 3 rounds:
-//   round 1: Ben guesses wrong, Ana right with the guess wheel; Cy joins late and must wait
+//   round 1: Ben guesses wrong, Ana right by tapping a suggestion; Cy joins late and must wait
 //   round 2: everyone guesses wrong; Ben reloads his page
 //   round 3: nobody guesses (time runs out)
 // then the final scores and Play again, with Cy playing.
@@ -39,7 +39,7 @@ async function check(name, fn) {
     await fn();
     results.push(["ok", name]);
   } catch (err) {
-    results.push(["FAIL", `${name}: ${err.message.split("\n")[0]}`]);
+    results.push(["FAIL", `${name}: ${err.message.replace(/\s+/g, " ")}`]);
   }
 }
 
@@ -115,7 +115,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: join(SHOTS, 
 const hears = (page) => page.waitForFunction(() => {
   const c = document.querySelector("#canvas");
   const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-  const row = Math.floor(c.height * 0.3) * c.width * 4;      // well above the middle
+  const row = Math.floor(c.height * 0.45) * c.width * 4;     // above a flat line; steady sounds aren't tall
   for (let i = 3; i < row; i += 4) if (d[i]) return true;
   return false;
 }, { timeout: 5000, polling: "raf" }).then(() => true, () => false);
@@ -125,24 +125,26 @@ async function guess(page, words) {
   await page.click("#guess-form button");
 }
 
-/** Guess with the wheel: switch to it, drag it, then step to `answer` and send. */
-async function wheelGuess(page, answer) {
-  await page.click("#input-mode");
-  assert.equal(await visible(page, "#guess"), false, "the typing box is still shown");
-  assert.equal(await visible(page, "#wheel"), true, "no wheel");
-  const before = await text(page, "#wheel-word");
-  const box = await (await page.$("#wheel")).boundingBox();
-  const x = box.x + box.width * 0.8, y = box.y + box.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  for (let i = 1; i <= 6; i++) await page.mouse.move(x - i * 20, y);   // drag 120 px left
-  await page.mouse.up();
-  assert.notEqual(await text(page, "#wheel-word"), before, "dragging didn't move the wheel");
-  await page.focus("#wheel");
-  for (let i = 0; i < 100 && (await text(page, "#wheel-word")) !== answer; i++) await page.keyboard.press("ArrowRight");
-  assert.equal(await text(page, "#wheel-word"), answer);
-  await shot(page, "2b-wheel");
-  await page.click("#guess-form button");
+/** A sound that isn't `category`, nor so like it that it would count. */
+const wrongFor = (category) => category === "yawn" ? "sneeze" : "yawn";
+
+/** Guess by typing `answer` until it's among the suggestions, then tapping it there. */
+async function tapGuess(page, answer) {
+  await page.waitForSelector("#guess:not([disabled])");
+  const offered = () => page.$$eval("#suggestions button", (all) => all.map((b) => b.textContent));
+  assert.deepEqual(await offered(), [], "suggestions before anything is typed");
+  // Only the suggestions in the first two rows can be seen.
+  const seen = () => page.$$eval("#suggestions button", (all, a) => all.findIndex((b) => b.textContent === a
+    && b.getBoundingClientRect().bottom <= b.parentElement.getBoundingClientRect().bottom), answer);
+  for (const letter of answer) {
+    await page.type("#guess", letter);
+    if (await seen() >= 0) break;
+  }
+  const at = await seen();
+  assert.notEqual(at, -1, `${answer} is never suggested where it can be seen`);
+  await shot(page, "2b-suggestions");
+  const box = await (await page.$(`#suggestions button:nth-child(${at + 1})`)).boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
 
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -178,13 +180,13 @@ try {
     assert.equal(await visible(ana, "#sound-btn"), false, "asks for a tap although the sound is on");
     assert.match(await text(ana, "#points-line"), /\d+ pts/);
     const { category } = await truth();
-    const wrong = category === "barking dog" ? "sneeze" : "barking dog";
+    const wrong = wrongFor(category);
     await guess(ben, wrong);
     await ben.waitForFunction(() => /isn't it/.test(document.querySelector("#guess-status").textContent));
     assert.equal(await ben.$eval("#guess", (e) => e.disabled), true, "Ben can guess again");
     await ana.waitForFunction(() => document.querySelector("#scores li:not(.me)")?.classList.contains("out"));
     await shot(ben, "2-wrong-guess");
-    await wheelGuess(ana, category);
+    await tapGuess(ana, category);
     await until((t) => t.status === "answer", "the answer");
     await ana.waitForFunction(() => !document.querySelector("#answer").hidden);
     assert.equal((await text(ana, "#answer-category")).toLowerCase(), category);
@@ -202,7 +204,6 @@ try {
   });
 
   await check("round 2: everyone guessing wrong ends the round", async () => {
-    await ana.click("#input-mode");                   // back to typing
     await net(ben, { lose: "/guess" });               // it arrives, but Ben's phone doesn't hear so
     await guess(ben, "qqq");
     await ben.waitForFunction(() => /did arrive/.test(document.querySelector("#guess-status").textContent));
@@ -210,11 +211,13 @@ try {
     await net(ben, { lose: null });
     await ana.waitForSelector("#guess:not([disabled])");
     await net(ana, { drop: "/guess" });
-    await guess(ana, "zzz");
+    const wrong = wrongFor((await truth()).category);
+    await tapGuess(ana, wrong);
     await ana.waitForFunction(() => /Couldn't send/.test(document.querySelector("#guess-status").textContent));
     await net(ana, { drop: null });
     await ana.waitForSelector("#guess:not([disabled])");
-    await ana.click("#guess-form button");            // still typed in: send it again
+    assert.equal(await ana.$eval("#guess", (e) => e.value), wrong, "the tapped guess isn't in the box");
+    await ana.click("#guess-form button");            // send it again
     const t = await until((x) => x.status === "answer" && x.round === 2, "round 2's answer");
     assert.equal(t.round, 2);
     await ben.waitForFunction(() => /Everyone guessed wrong/.test(document.querySelector("#answer-result").textContent));

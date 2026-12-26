@@ -46,16 +46,11 @@
       </div>
       <p id="points-line" class="points-line" aria-live="off"></p>
       <form id="guess-form" autocomplete="off">
-        <input id="guess" name="guess" maxlength="40" placeholder="What's that sound?"
+        <input id="guess" name="guess" maxlength="40" disabled placeholder="What's that sound?"
                autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess">
-        <div id="wheel" class="wheel" role="spinbutton" tabindex="0" aria-label="Your guess: swipe to choose" hidden>
-          <span class="wheel-arrow" aria-hidden="true">‹</span>
-          <span id="wheel-word" class="wheel-word"></span>
-          <span class="wheel-arrow" aria-hidden="true">›</span>
-        </div>
-        <button type="submit">Guess</button>
+        <button id="guess-btn" type="submit" disabled>Guess</button>
       </form>
-      <button id="input-mode" type="button" class="link-btn"></button>
+      <div id="suggestions" class="suggestions" role="group" aria-label="Sounds that fit: tap one to guess it"></div>
       <p id="guess-status" class="guess-status" role="status"></p>
       <ul id="answer-guesses" class="guesses" hidden></ul>
       <p id="answer-credit" class="credit" hidden></p>

@@ -1,0 +1,286 @@
+# What people are likely to type for a sound; every one must count. A line that
+# starts with spaces continues the one before.
+cow: moo; a cow mooing; cattle
+rooster: cock a doodle doo; rooster crowing; cockerel; chicken
+duck: quack; ducks quacking; goose
+cat_meow: meow; cat; kitten meowing; cat crying
+dog_growl: dog; growling dog; angry dog; dog barking
+dog_bark: dog; woof; dogs barking
+wolf: wolf howling; howling; coyote; wolves
+owl: owl hooting; hoot
+bee: bees buzzing; buzzing; mosquito; fly; bee
+horse_neigh: horse; neigh; horse neighing
+horse_gallop: horse; horse running; hooves; galloping
+pig: oink; pig oinking; pig snorting; pigs
+elephant: elephant trumpeting; elephant
+lion: lion roaring; roar; tiger
+frog_croak: frog; ribbit; frogs croaking
+crow_caw: crow; bird; crow cawing; crows
+songbird: birds; birds chirping; birds singing; bird
+baby_cry: baby; baby crying; crying baby; crying
+laugh: laughing; man laughing; laughter; woman laughing
+burp: burping; belch; man burping
+fart: farting; fart; someone farting
+cough: cough; coughing; man coughing
+throat_clear: ahem; clearing throat; cough
+sneeze: sneeze; sneezing; achoo
+snore: snoring; snored; man snoring
+scream: woman screaming; scream
+applause: clapping; crowd clapping; applause; audience clapping
+hand_clap: clapping; hands clapping; clap
+crowd_cheer: crowd; cheering; crowd cheering
+high_heels: heels; footsteps; woman walking in heels; walking
+snow_steps: walking in snow; footsteps; walking
+clock_tick: clock; ticking; tick tock; clock ticking
+alarm_clock: alarm; alarm clock; clock; beeping; alarm ringing
+phone_ring: phone; telephone ringing; phone ringing; old phone
+phone_dial: dialing; phone; dialing phone
+dialup_modem: modem; dial up; dial up internet; internet
+faucet: water running; sink; tap; running water; washing hands
+water_drip: dripping; drip; water dripping; leaky faucet
+door_lock: lock; unlocking a door; key in door; keys
+elevator: elevator; elevator door opening; lift; elevator ding
+smoke_alarm: fire alarm; smoke detector; beeping
+electric_shaver: razor; shaving; electric razor; clippers; electric toothbrush
+light_match: match; lighting a match; striking a match; lighter
+glass_break: glass breaking; broken glass; window breaking; glass shattering; breaking glass; plate breaking
+squeaky_toy: dog toy; squeaky toy; rubber duck; squeak
+cash_register: cash register; cha ching; ka ching
+typewriter: typewriter; typing; typing on a typewriter
+printer: printer; printing
+chalk: chalk; writing on chalkboard; chalkboard; chalk on blackboard
+blender: blender; smoothie; coffee grinder; mixer
+boiling: boiling water; water boiling; bubbles; boiling
+popcorn: popcorn; popcorn popping; popping popcorn
+cutlery: silverware; forks and knives; dishes; washing dishes; stirring tea
+chainsaw: chainsaw; saw; chain saw
+circular_saw: saw; electric saw; table saw; power saw
+jackhammer: jackhammer; construction; jack hammer
+lawn_mower: lawn mower; mowing the lawn; lawnmower
+train_horn: train; train horn; subway; train passing
+steam_train: steam train; train; train whistle; choo choo
+railroad_crossing: railroad crossing; train crossing; train
+car_horn: car horn; honking; beep beep; car honking; horn
+car_start: car starting; starting a car; engine starting; car; car engine
+car_revving: car; engine revving; race car; motorcycle
+tire_screech: tires; tires screeching; car screeching; skidding; tyres
+car_alarm: car alarm; alarm; car
+siren: police siren; ambulance; police; siren; fire truck
+motorcycle: motorcycle; motorbike; harley; bike
+helicopter: helicopter; chopper
+airplane: plane; airplane; jet
+boat_horn: ship; ship horn; fog horn; boat horn; horn
+skateboard: skateboard; skateboarding
+fireworks: fireworks; firecrackers; explosion
+explosion: explosion; bomb; boom
+vinyl_scratch: record scratch; dj; scratching a record
+church_bell: church bells; bell; church bells ringing; bells
+wind_chimes: wind chimes; chimes
+gong: gong; hitting a gong
+sleigh_bells: jingle bells; sleigh bells; bells jingling; santa; christmas
+cowbell: cowbell; bell; cow bell; more cowbell
+drum_roll: drums; drum roll; drum; snare drum
+acoustic_guitar: guitar; strumming a guitar
+piano: piano; playing piano
+harmonica: harmonica; playing harmonica
+trumpet: trumpet; trombone; horn
+violin: violin; fiddle
+keys_jingle: keys jingling; keys; jingling keys; car keys
+coins_jingling: coins; coins jingling; change
+bike_horn: clown horn; bike horn; honk; horn
+slide_whistle: slide whistle; whistle
+referee_whistle: whistle; referee; referee whistle; blowing a whistle
+whistle: whistling; man whistling
+kettle_whistle: kettle; kettle whistling; tea kettle
+bike_bell: bike bell; bicycle bell ringing; bell
+toilet_flush: toilet; toilet flushing
+ocean_waves: waves; ocean; beach; waves crashing
+thunder: thunder; lightning
+rain_window: rain; raining; hail
+campfire_crackle: fire; fire crackling; campfire
+yawn: yawning; tired
+train_horn: train passing by
+camera_shutter: camera; taking a picture
+door_slam: door; door slamming; slamming door
+door_creak: door; creaky door; door opening; squeaky door
+# Longer ones, with other things in them.
+zipper: zipping up pants; zipping a bag; zipping up my fly; zipper on a jacket
+dice_roll: dropping dice; dice falling; dice on a table
+airplane: airplane flying; airplane flying overhead
+vinyl_scratch: record; record scratching
+dog_bark: angry dog barking; dog barking at someone; big dog barking
+typewriter: typewriter typing; typing on an old typewriter
+keyboard_typing: typewriter typing; typing on an old typewriter; typing on a computer
+doorbell: door bell ringing; doorbell at the front door; doorbell ringing; ringing bell; bell ringing
+bike_bell: bike bell ringing; bell on a bike
+alarm_clock: alarm bell ringing; alarm clock ringing; alarm clock beeping
+hand_bell: bell ringing; hand bell ringing; ringing a bell
+cowbell: cowbell ringing
+church_bell: church bell ringing; bell ringing
+sleigh_bells: sleigh bells ringing
+hammer_nail: hammer on metal; hammering metal; hammering wood; hammer hitting a nail
+helicopter: chopper; helicopter flying; chopper flying
+motorcycle: chopper; motorcycle engine
+flute: recorder; flute playing
+water_drip: faucet dripping; sink dripping; dripping faucet; tap dripping; water dripping in a sink
+faucet: sink running; water in the sink; bath running; faucet running
+pour_water: pouring coffee; pouring tea; pouring a cup of tea; water pouring into a glass
+kettle_whistle: kettle boiling; tea kettle whistling; kettle for tea
+shoveling: shoveling snow; shoveling dirt
+microwave_beep: microwave ding; microwave timer; microwave beeping
+toaster_pop: toaster ding
+elevator: elevator ding
+power_drill: construction drill; drilling a hole
+hand_saw: saw blade; sawing a tree; sawing wood
+water_splash: swimming pool; splashing in the pool; jumping in the pool; diving in water
+toothbrush: scrubbing teeth; brushing my teeth
+sneeze: person sneezing; sneezing into a tissue
+car_door_shut: truck door closing; car door closing
+snore: man snoring
+thunder: thunder boom; thunder and rain; rain storm
+rain_window: rain storm; rain and thunder
+light_match: match being struck; lighting a fire
+campfire_crackle: wood fire; fire burning
+lighter_flick: lighting a lighter
+scissors_snip: scissors cutting paper; scissors cutting hair
+chop_vegetable: chopping onions; cutting food; knife on a cutting board
+glass_break: glass breaking; breaking a plate
+glass_clink: clinking glasses together; wine glass cheers
+ice_in_glass: ice in a drink; ice in a cup
+cutlery: silverware clinking; dishes clinking; spoon in a cup; knife and fork
+page_turn: turning book pages; flipping through a book
+paper_tear: ripping paper; tearing up paper
+door_creak: old door creaking; creaky door opening
+door_slam: door slamming; door closing
+door_knock: knocking on a door; knock knock
+door_lock: key in a lock; unlocking a door with a key; key turning in a door
+keys_jingle: keys jingling; jingling car keys
+toilet_flush: toilet flushing
+hair_dryer: hair dryer blowing
+vacuum_cleaner: vacuum cleaner running; vacuuming the floor
+sweeping: sweeping the floor with a broom
+footsteps_wood: walking on a wooden floor; someone walking; person walking up stairs
+footsteps_gravel: walking on gravel; walking in the woods; walking on leaves
+snow_steps: walking in the snow; walking on crunchy snow
+high_heels: woman walking in heels; walking in high heels
+cricket_chirp: crickets chirping at night; crickets at night
+crow_caw: crow cawing; black bird
+frog_croak: frog croaking; frogs
+bee: bee buzzing; fly; fly buzzing
+cat_meow: cat meowing; kitten meowing
+cat_hiss: angry cat hissing; cat hissing
+cat_purr: cat purring
+wolf: wolf howling; dog howling
+wind_howl: wind howling
+baby_cry: baby crying; crying baby
+baby_laugh: baby laughing; baby giggling
+laugh: people laughing; man laughing; woman laughing
+evil_laugh: evil laughing; witch laughing; evil man laughing
+crowd_cheer: crowd cheering; people cheering; audience cheering
+applause: crowd clapping; people clapping
+hand_clap: people clapping; clapping hands
+phone_ring: old telephone ringing; phone ringing
+phone_dial: dialing a phone number; pressing phone buttons
+train_horn: train passing by; train horn
+steam_train: old steam train; steam train whistle
+railroad_crossing: train crossing bell; railroad crossing bell ringing
+car_horn: car honking its horn; honking horn
+car_start: car engine starting; starting a car engine
+car_revving: car engine revving; race car driving by
+tire_screech: car tires screeching; car screeching to a halt; tires skidding
+car_alarm: car alarm going off
+smoke_alarm: smoke alarm beeping; fire alarm going off
+siren: police siren; ambulance siren; fire truck siren; police car siren
+truck_reverse: truck backing up beeping; truck reversing beep
+boat_horn: ship horn; boat horn; big ship
+clock_tick: clock ticking; ticking watch
+grandfather_clock: clock chiming; grandfather clock chiming
+boiling: boiling water; water boiling in a pot; pot of boiling water
+bubbles: water bubbling; bubbles in water
+stream: river flowing; water stream; small stream
+ocean_waves: waves on a beach; ocean waves crashing; waves crashing on the shore
+waterfall: water falling; rushing water
+printer: printer printing paper; paper printing
+plastic_bag: plastic bag rustling; bag of chips
+crunch_chip: eating a bag of chips; eating chips; crunching on an apple
+foil_crinkle: crinkling a wrapper
+electric_shaver: electric razor; shaving with an electric razor
+chainsaw: chainsaw cutting a tree; chainsaw cutting wood
+circular_saw: circular saw cutting wood; table saw cutting wood; saw blade
+jackhammer: jackhammer construction
+lawn_mower: mowing grass; lawn mower starting
+blender: blender mixing; making a smoothie
+whisk_bowl: whisking eggs in a bowl; mixing in a bowl
+nose_blow: person sniffling; blowing nose
+throat_clear: man clearing throat
+cough: man coughing; person coughing
+heavy_breathing: person breathing heavily; heavy breathing; running out of breath
+dog_pant: dog breathing heavily; dog panting
+horse_gallop: horses running; horse galloping
+rooster: rooster crowing; rooster cock a doodle doo
+chicken: chicken clucking
+duck: duck quacking
+goose: goose honking
+sheep: sheep baaing
+goat: goat screaming
+pig: pig snorting; pig squealing
+cash_register: cash register opening; cash register ding
+basketball_bounce: basketball bouncing; dribbling a basketball
+thud_ball: ball bouncing on the floor; bouncing a ball
+bowling_strike: bowling ball hitting pins
+pool_balls: playing pool; pool balls hitting
+referee_whistle: referee blowing whistle; whistle
+fireworks: fireworks exploding; fireworks going off
+windshield_wipers: windshield wipers in the rain; car windshield wipers
+drum_roll: snare drum roll
+camera_shutter: camera taking a picture; camera click
+squeaky_toy: dog toy; squeaky dog toy
+popcorn: popcorn in the microwave; popcorn popping
+sizzle_pan: bacon frying in a pan; frying bacon; food cooking
+shower_running: shower running; person in the shower
+radio_static: radio static noise; static on a tv
+turn_signal: car turn signal; car blinker clicking
+sewing_machine: sewing machine stitching
+sword: sword fight; sword being unsheathed
+skateboard: riding a skateboard
+bicycle_ride: riding a bike; bicycle wheel spinning
+keyboard_typing: typing words
+high_heels: walking on tiles
+rain_window: rain drops; rain falls; rain drops falling
+coin_drop: coin drops; coin falls on the floor
+door_creak: squeaking door; door squeaking
+marker_squeak: squeaking marker
+ping_pong: bouncing ping pong ball
+dice_roll: dice rattling
+ocean_waves: crashing waves
+airplane: airplane engine
+sliding_door: sliding door opening
+peel_tape: taping a box; tapes
+fireworks: fireworks light show
+duck: quackking goosse
+faucet: taps running
+zipper: zipping up a sleeping bag
+zipper: unzipping a bag; zippping a bag
+keyboard_typing: tapping on a keyboard; typing on a phone
+door_creak: squeaky hinge
+water_splash: swimming in the pool; diving in the pool
+sip_straw: sipping tea; drinking water through a straw
+shoveling: digging in the snow
+thunder: lightning bolt
+footsteps_gravel: someone walking on gravel; woman walking
+snow_steps: someone walking
+microwave_beep: beep beep
+rain_window: rain on a car
+phone_ring: ring ring
+car_horn: honk honk; beep beep
+tennis_hit: tennis match; ball hitting a tennis racket
+pencil_scribble: pencil scratching
+camera_shutter: phone camera
+turn_signal: blinker ticking
+pour_water: pooring coffee
+sneeze: baby sneezing; sneezing through the nose
+snore: baby snoring; breathing and snoring
+seagull: seagull at the beach
+crunch_chip: breaking a cracker
+glass_break: dropped plate breaking
+door_lock: lock on a door
