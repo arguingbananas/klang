@@ -1,7 +1,7 @@
 // Unit tests for the parts of web/js/player.js that need no browser.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LOOP_GAP, PLAIN, clean, progress, repeats } from "../web/js/player.js";
+import { LOOP_GAP, PLAIN, SoundPlayer, clean, progress, repeats } from "../web/js/player.js";
 
 test("settings are put right", () => {
   assert.deepEqual(clean(), { ...PLAIN });
@@ -44,4 +44,21 @@ test("first-part-only grows to the whole sound", () => {
 test("speed changes the period, not how much of the sound is played", () => {
   const r = repeats(4, 0, 6, { rate: 2 });
   assert.deepEqual([r[0].length, r[1].at.toFixed(3)], [4, (2 + LOOP_GAP).toFixed(3)]);
+});
+
+test("sound that claims to run but stands still isn't ready", () => {
+  const player = new SoundPlayer();
+  player.checkClock(0);                                  // no sound yet: nothing to check
+  assert.equal(player.ready, false);
+  player.ctx = { state: "running", currentTime: 0 };
+  const at = (ms, time) => { player.ctx.currentTime = time; player.checkClock(ms); return player.ready; };
+  assert.ok(at(1000, 1) && at(1300, 1) && at(1600, 1.6) && at(2200, 1.6));      // short hiccups are fine
+  assert.equal(at(2400, 1.6), false);
+  assert.equal(at(2700, 1.9), true, "it came back by itself");
+  assert.equal(at(60_000, 1.9), true, "the page was asleep, not the sound");
+  player.ctx.state = "suspended";
+  assert.equal(at(60_100, 1.9), false);
+  player.ctx.state = "running";
+  assert.ok(at(60_400, 1.9) && at(60_700, 1.9), "a pause doesn't count as standing still");
+  assert.equal(at(60_900, 1.9), false);
 });

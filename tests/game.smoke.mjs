@@ -168,6 +168,11 @@ try {
     await ana.waitForSelector("#start-btn:not([disabled])", { visible: true });
     assert.equal(await visible(ben, "#start-btn"), false, "Ben shouldn't see Start");
     assert.match(await text(ben, "#lobby-note"), /Waiting for Ana/);
+    await ben.reload();                                    // the sound is off again: ask before round 1
+    await ben.waitForSelector("#lobby-sound-btn", { visible: true });
+    await shot(ben, "1b-lobby-sound");
+    await ben.click("#lobby-sound-btn");
+    await ben.waitForSelector("#lobby-sound-btn", { hidden: true });
     await shot(ana, "1-lobby");
     await ana.click("#start-btn");
     await until((t) => t.status === "countdown", "the countdown");
@@ -248,6 +253,30 @@ try {
     const settled = await ana.evaluate(() => window.starts);
     await wait(700);
     assert.equal(await ana.evaluate(() => window.starts), settled, "the sound keeps starting again");
+  });
+
+  await check("round 3: sound that stands still, though the browser says it runs, comes back with a tap", async () => {
+    await ben.evaluate(() => {
+      window.stuck = window.audio;
+      const time = window.audio.currentTime;
+      Object.defineProperty(window.audio, "currentTime", { get: () => time });
+    });
+    await ben.waitForSelector("#sound-btn", { visible: true, timeout: 3000 });
+    const decoding = ben.evaluate(async () => {            // a sound being read when that happens is given up, not waited for
+      const { SoundPlayer } = await import("/js/player.js");
+      const p = new SoundPlayer();
+      await p.unlock();
+      p.ctx.decodeAudioData = () => new Promise(() => {});
+      const failed = p.decode(new ArrayBuffer(8)).catch((err) => err.name);
+      p.stalled = true;
+      await p.unlock();
+      return failed;
+    });
+    assert.equal(await decoding, "AbortError");
+    await ben.click("#sound-btn");
+    await ben.waitForSelector("#sound-btn", { hidden: true });
+    assert.ok(await ben.evaluate(() => window.audio !== window.stuck && window.stuck.state === "closed"), "not started afresh");
+    assert.ok(await hears(ben), "Ben's phone is still silent");
   });
 
   await check("round 3: nobody guesses, time runs out", async () => {

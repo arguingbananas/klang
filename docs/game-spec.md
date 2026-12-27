@@ -124,7 +124,10 @@ page, its scripts and the API. It doesn't log requests, names or guesses, and ke
 
 ### 6.3 Sound on phones
 
-- Browsers allow sound only after a tap, so the Join button turns it on. After a reload the page asks for a tap again.
+- Browsers allow sound only after a tap, so the Join button turns it on. When it is off, for example after a reload,
+  the page asks for a tap, in the lobby too.
+- The page also asks when the browser says the sound is on but its clock stands still, so nothing is heard. The tap then
+  starts the sound afresh.
 - On iPhones the page asks for the "playback" audio session, so the silent switch shouldn't mute the game (iOS 17 or
   newer).
 - Each phone works out the server's clock from its quickest recent check-ins and starts every repeat by it. If it is
