@@ -7,6 +7,7 @@
 export const LOOP_GAP = 0.8;        // seconds of silence between repeats
 export const MIN_PERIOD = 2;        // a very short sound repeats no faster than this
 const OPEN_HZ = 20000;
+const STALL_MS = 700;               // the audio clock stood still this long: no sound is coming out
 const LEAD = 0.02;                  // seconds between scheduling a sound and hearing it
 
 /** Every setting and its plain value (docs/game-spec.md, section 7). */
@@ -92,16 +93,27 @@ function room(ctx) {
 export class SoundPlayer {
   constructor() {
     this.ctx = null;
+    this.gone = null;        // aborted when ctx is given up
     this.analyser = null;
     this.playing = null;     // { nodes, out, start, lag }
+    this.clock = null;       // { time, moved, seen }: see checkClock()
+    this.stalled = false;
   }
 
   /** Call from a tap: browsers keep sound off until one. */
   async unlock() {
+    if (this.stalled) {      // resuming does nothing for one that claims to run: start afresh
+      this.stop();
+      this.gone.abort();
+      this.ctx.close().catch(() => {});
+      this.ctx = this.clock = null;
+      this.stalled = false;
+    }
     if (!this.ctx) {
       // Without this, an iPhone's silent switch also mutes the game.
       if (navigator.audioSession) navigator.audioSession.type = "playback";
       this.ctx = new AudioContext();
+      this.gone = new AbortController();
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 1024;
       this.analyser.connect(this.ctx.destination);
@@ -111,7 +123,21 @@ export class SoundPlayer {
   }
 
   get ready() {
-    return this.ctx?.state === "running";
+    return this.ctx?.state === "running" && !this.stalled;
+  }
+
+  /** Call every frame. An iPhone can say its sound is running while
+   * the audio clock stands still and nothing is heard; `ready` is then false. */
+  checkClock(now = performance.now()) {
+    const time = this.ctx?.currentTime, { clock } = this;
+    const paused = !clock || now - clock.seen > STALL_MS;       // the page itself was asleep: start over
+    if (this.ctx?.state !== "running" || paused || time !== clock.time) {
+      this.clock = { time, moved: now, seen: now };
+      if (this.ctx?.state !== "running" || (clock && time !== clock.time)) this.stalled = false;
+      return;
+    }
+    clock.seen = now;
+    if (now - clock.moved >= STALL_MS) this.stalled = true;
   }
 
   /** Seconds since the start of the first repeat, by the audio clock. */
@@ -125,9 +151,15 @@ export class SoundPlayer {
     return this.playing ? performance.now() / 1000 - this.ctx.currentTime - this.playing.lag : 0;
   }
 
-  /** @param {ArrayBuffer} data @returns {Promise<AudioBuffer>} */
+  /** Fails with an AbortError if unlock() starts afresh meanwhile: a closed
+   * AudioContext may never finish. Worth trying again, unlike other failures.
+   * @param {ArrayBuffer} data @returns {Promise<AudioBuffer>} */
   decode(data) {
-    return this.ctx.decodeAudioData(data);
+    const { signal } = this.gone;
+    return Promise.race([
+      new Promise((_, fail) => signal.addEventListener("abort", () => fail(new DOMException("", "AbortError")), { once: true })),
+      this.ctx.decodeAudioData(data),
+    ]);
   }
 
   /**

@@ -19,7 +19,7 @@ const el = {
   roundLabel: $("round-label"),
   screens: { join: $("screen-join"), lobby: $("screen-lobby"), play: $("screen-play"), final: $("screen-final") },
   joinForm: $("join-form"), joinName: $("join-name"), joinError: $("join-error"),
-  lobbyNote: $("lobby-note"), startBtn: $("start-btn"),
+  lobbyNote: $("lobby-note"), lobbySoundBtn: $("lobby-sound-btn"), startBtn: $("start-btn"),
   canvas: $("canvas"), countdown: $("countdown"),
   answer: $("answer"), answerCategory: $("answer-category"), answerResult: $("answer-result"),
   pointsLine: $("points-line"), soundBtn: $("sound-btn"), guessForm: $("guess-form"), guess: $("guess"),
@@ -257,6 +257,7 @@ function turnSoundOn() {
   player.unlock().then(() => updateSound()).catch(() => {});
 }
 el.soundBtn.addEventListener("click", turnSoundOn);
+el.lobbySoundBtn.addEventListener("click", turnSoundOn);
 // After a reload or a phone call the sound is off again: any tap brings it back.
 document.addEventListener("pointerup", () => { if (state?.you && !player.ready) turnSoundOn(); });
 
@@ -265,6 +266,7 @@ function updateSound() {
   const r = state?.round;
   const inRound = Boolean(r && state.you && ["countdown", "playing", "answer"].includes(state.status));
   el.soundBtn.hidden = !inRound || player.ready;
+  el.lobbySoundBtn.hidden = !state?.you || state.status !== "lobby" || player.ready;   // before the first sound
   if (!inRound || (playingRound && playingRound !== r.id)) {
     player.stop();
     playingRound = null;
@@ -274,7 +276,7 @@ function updateSound() {
   if (sound?.round !== r.id) { loadSound(r.id); return; }
   if (!player.ready) return;
   const elapsed = (serverNow() - r.t0) / 1000;
-  if (playingRound === r.id) {
+  if (playingRound === r.id && player.playing) {
     // Out of step with the others? A phone call stops this phone's audio
     // clock, and later polls time the server better. Before the sound starts
     // a correction can't be heard, so every better estimate is used. After
@@ -316,7 +318,8 @@ async function loadSound(round) {
     try {
       const buffer = await player.decode(data);
       if (state?.round?.id === round) sound = { round, buffer };
-    } catch {                       // trying again won't help
+    } catch (err) {
+      if (err.name === "AbortError") throw err;      // the sound was started afresh: try again
       unplayable = round;
       if (state?.round?.id === round) showGuessStatus("This browser can't play the sound. Try Chrome, Safari or Firefox.", "bad");
     }
@@ -457,6 +460,7 @@ const wave = new Float32Array(1024);
 
 function draw() {
   requestAnimationFrame(draw);
+  player.checkClock();
   if (el.screens.play.hidden) return;
   const s = state;
   const r = s?.round;

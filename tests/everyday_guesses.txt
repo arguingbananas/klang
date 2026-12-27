@@ -284,3 +284,6 @@ seagull: seagull at the beach
 crunch_chip: breaking a cracker
 glass_break: dropped plate breaking
 door_lock: lock on a door
+circular_saw: cutting; cutting something with a saw
+hand_saw: cutting; cutting something with a saw
+chainsaw: cutting; cutting something with a saw
